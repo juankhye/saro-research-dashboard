@@ -1,0 +1,2491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StandardAero (SARO) — First Principles Research Dashboard</title>
+<meta name="description" content="A hedge-fund quality interactive research dashboard explaining StandardAero (SARO) from first principles: business model, moat, financials, valuation, bull vs bear, and risks." />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+<!-- Leaflet for interactive map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+:root {
+  --bg-0: #060a14;
+  --bg-1: #0b1120;
+  --bg-2: #131a2c;
+  --bg-3: #1c2540;
+  --surface: #131a2c;
+  --surface-2: #1a2238;
+  --border: #2a3552;
+  --border-light: #3a4868;
+  --text: #e6edf3;
+  --text-dim: #aab4c5;
+  --text-muted: #6b7896;
+  --accent: #00d4ff;
+  --accent-2: #38bdf8;
+  --accent-3: #818cf8;
+  --gold: #fbbf24;
+  --bull: #10b981;
+  --bull-dim: #064e3b;
+  --bear: #ef4444;
+  --bear-dim: #5a1e1e;
+  --neutral: #f59e0b;
+  --shadow-glow: 0 0 40px rgba(0, 212, 255, 0.15);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior:smooth; }
+
+body {
+  font-family:'Inter', system-ui, -apple-system, sans-serif;
+  background:var(--bg-0);
+  color:var(--text);
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* Animated background */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,212,255,0.12), transparent),
+    radial-gradient(ellipse 60% 40% at 90% 60%, rgba(129,140,248,0.08), transparent),
+    radial-gradient(ellipse 60% 40% at 10% 80%, rgba(251,191,36,0.05), transparent);
+  pointer-events:none;
+  z-index:0;
+}
+
+.container { max-width:1400px; margin:0 auto; padding:0 24px; position:relative; z-index:1; }
+
+/* ===== NAV ===== */
+nav.sticky-nav {
+  position:fixed;
+  top:0; left:0; right:0;
+  background:rgba(6, 10, 20, 0.85);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  z-index:100;
+  padding:12px 0;
+}
+nav.sticky-nav .nav-inner {
+  max-width:1400px; margin:0 auto; padding:0 24px;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:20px;
+}
+.nav-brand {
+  display:flex; align-items:center; gap:12px;
+  font-weight:800; font-size:18px; letter-spacing:-0.02em;
+  white-space:nowrap;
+}
+.nav-brand .logo {
+  width:36px; height:36px;
+  background:linear-gradient(135deg, var(--accent), var(--accent-3));
+  border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:14px; color:var(--bg-0);
+  box-shadow:var(--shadow-glow);
+}
+.nav-brand .ticker { color:var(--accent); font-family:'JetBrains Mono', monospace; font-size:13px; }
+
+.nav-links {
+  display:flex; gap:6px;
+  overflow-x:auto;
+  flex:1;
+  justify-content:center;
+  scrollbar-width:none;
+}
+.nav-links::-webkit-scrollbar { display:none; }
+.nav-links a {
+  color:var(--text-dim);
+  text-decoration:none;
+  font-size:13px;
+  font-weight:500;
+  padding:8px 12px;
+  border-radius:6px;
+  white-space:nowrap;
+  transition:all 0.2s;
+}
+.nav-links a:hover { color:var(--accent); background:rgba(0,212,255,0.08); }
+
+.nav-cta {
+  display:flex; align-items:center; gap:8px;
+  font-family:'JetBrains Mono', monospace;
+  font-size:12px;
+  padding:6px 12px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  white-space:nowrap;
+}
+.nav-cta .live-dot {
+  width:8px; height:8px; border-radius:50%;
+  background:var(--bull);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity:1; }
+  50% { opacity:0.4; }
+}
+
+/* ===== HERO ===== */
+.hero {
+  padding:140px 0 60px;
+  position:relative;
+}
+.hero-grid {
+  display:grid;
+  grid-template-columns:1.4fr 1fr;
+  gap:60px;
+  align-items:center;
+}
+.hero-tag {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:6px 14px;
+  background:rgba(0,212,255,0.1);
+  border:1px solid rgba(0,212,255,0.25);
+  border-radius:100px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--accent);
+  margin-bottom:24px;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+}
+.hero h1 {
+  font-size:clamp(40px, 6vw, 76px);
+  line-height:0.98;
+  font-weight:900;
+  letter-spacing:-0.04em;
+  margin-bottom:24px;
+}
+.hero h1 .accent { background:linear-gradient(135deg, var(--accent), var(--accent-3)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero-sub {
+  font-size:18px;
+  color:var(--text-dim);
+  max-width:680px;
+  margin-bottom:32px;
+}
+.hero-stats {
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;
+}
+.hero-stat {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px 18px;
+}
+.hero-stat .label { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px; font-weight:600; }
+.hero-stat .value { font-size:24px; font-weight:800; letter-spacing:-0.02em; font-family:'JetBrains Mono', monospace; }
+.hero-stat .delta { font-size:12px; margin-top:4px; }
+.delta.up { color:var(--bull); }
+.delta.down { color:var(--bear); }
+
+.hero-card {
+  background:linear-gradient(135deg, rgba(0,212,255,0.05), rgba(129,140,248,0.05));
+  border:1px solid var(--border-light);
+  border-radius:24px;
+  padding:32px;
+  position:relative;
+  overflow:hidden;
+}
+.hero-card::before {
+  content:'';
+  position:absolute; inset:0;
+  background:radial-gradient(circle at 100% 0%, rgba(0,212,255,0.15), transparent 50%);
+  pointer-events:none;
+}
+.hero-card-title {
+  font-size:13px; text-transform:uppercase; letter-spacing:0.08em;
+  color:var(--text-muted); font-weight:700;
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:16px;
+}
+.hero-card-title::before { content:''; width:24px; height:2px; background:var(--accent); }
+.thesis-row {
+  display:flex; gap:14px;
+  padding:14px 0;
+  border-bottom:1px solid var(--border);
+  font-size:14px;
+}
+.thesis-row:last-child { border:none; }
+.thesis-row .num {
+  font-family:'JetBrains Mono', monospace;
+  font-weight:700;
+  color:var(--accent);
+  min-width:24px;
+}
+
+/* ===== SECTIONS ===== */
+section { padding:80px 0; position:relative; }
+.section-tag {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:5px 12px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:100px;
+  font-size:11px;
+  font-weight:700;
+  color:var(--accent);
+  margin-bottom:18px;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  font-family:'JetBrains Mono', monospace;
+}
+.section-tag::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--accent); }
+.section-title {
+  font-size:clamp(32px, 4.5vw, 52px);
+  font-weight:800;
+  letter-spacing:-0.03em;
+  line-height:1.05;
+  margin-bottom:16px;
+  max-width:900px;
+}
+.section-sub {
+  font-size:18px;
+  color:var(--text-dim);
+  max-width:780px;
+  margin-bottom:48px;
+}
+
+.card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:28px;
+  transition:all 0.2s;
+}
+.card:hover { border-color:var(--border-light); }
+.card-title {
+  font-size:14px;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--text-muted);
+  font-weight:700;
+  margin-bottom:14px;
+}
+.card-big {
+  font-size:36px;
+  font-weight:800;
+  letter-spacing:-0.02em;
+  font-family:'JetBrains Mono', monospace;
+  line-height:1;
+  margin-bottom:8px;
+}
+
+/* Grid utilities */
+.grid { display:grid; gap:24px; }
+.grid-2 { grid-template-columns:repeat(2, 1fr); }
+.grid-3 { grid-template-columns:repeat(3, 1fr); }
+.grid-4 { grid-template-columns:repeat(4, 1fr); }
+@media(max-width:1024px) {
+  .grid-3, .grid-4 { grid-template-columns:repeat(2, 1fr); }
+  .hero-grid { grid-template-columns:1fr; }
+}
+@media(max-width:640px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns:1fr; }
+  .hero-stats { grid-template-columns:repeat(2, 1fr); }
+  nav.sticky-nav .nav-cta { display:none; }
+}
+
+/* ===== KEY METRICS BAND ===== */
+.metric-band {
+  display:grid; grid-template-columns:repeat(6, 1fr); gap:0;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  overflow:hidden;
+}
+.metric-band > div {
+  padding:24px 20px;
+  border-right:1px solid var(--border);
+  position:relative;
+}
+.metric-band > div:last-child { border-right:none; }
+.metric-band .label { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; font-weight:600; margin-bottom:8px; }
+.metric-band .val { font-size:24px; font-weight:800; font-family:'JetBrains Mono', monospace; letter-spacing:-0.02em; }
+.metric-band .sub { font-size:11px; color:var(--text-muted); margin-top:4px; }
+@media(max-width:1024px) {
+  .metric-band { grid-template-columns:repeat(3, 1fr); }
+  .metric-band > div:nth-child(3) { border-right:none; }
+}
+@media(max-width:640px) {
+  .metric-band { grid-template-columns:repeat(2, 1fr); }
+  .metric-band > div { border-right:none; border-bottom:1px solid var(--border); }
+}
+
+/* ===== PLAIN ENGLISH BOX ===== */
+.plain-box {
+  background:linear-gradient(135deg, rgba(251,191,36,0.06), rgba(0,212,255,0.04));
+  border:1px solid rgba(251,191,36,0.25);
+  border-radius:16px;
+  padding:28px 32px;
+  margin-bottom:32px;
+  position:relative;
+  overflow:hidden;
+}
+.plain-box::before {
+  content:'IN PLAIN ENGLISH';
+  display:inline-block;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:0.12em;
+  color:var(--gold);
+  background:rgba(251,191,36,0.15);
+  padding:3px 10px;
+  border-radius:100px;
+  margin-bottom:12px;
+}
+.plain-box p { color:var(--text); font-size:16px; }
+.plain-box p + p { margin-top:12px; }
+
+/* ===== ANALOGY BOX ===== */
+.analogy-box {
+  background:rgba(0,212,255,0.04);
+  border-left:3px solid var(--accent);
+  padding:18px 22px;
+  border-radius:0 12px 12px 0;
+  margin:20px 0;
+  font-size:15px;
+}
+.analogy-box strong { color:var(--accent); }
+
+/* ===== VALUE CHAIN ===== */
+.value-chain {
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:0;
+  margin:32px 0;
+  position:relative;
+}
+.vc-step {
+  background:var(--surface);
+  border:1px solid var(--border);
+  padding:24px 20px;
+  border-right:none;
+  position:relative;
+}
+.vc-step:first-child { border-radius:12px 0 0 12px; }
+.vc-step:last-child { border-radius:0 12px 12px 0; border-right:1px solid var(--border); }
+.vc-step.you {
+  background:linear-gradient(135deg, rgba(0,212,255,0.15), rgba(0,212,255,0.05));
+  border-color:var(--accent);
+  box-shadow:0 0 20px rgba(0,212,255,0.2);
+  z-index:1;
+}
+.vc-step h4 { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:8px; }
+.vc-step h3 { font-size:18px; font-weight:800; margin-bottom:8px; }
+.vc-step p { font-size:13px; color:var(--text-dim); }
+.vc-step.you h4, .vc-step.you h3 { color:var(--accent); }
+@media(max-width:900px) {
+  .value-chain { grid-template-columns:1fr; }
+  .vc-step { border-right:1px solid var(--border) !important; border-bottom:none; border-radius:0 !important; }
+  .vc-step:first-child { border-radius:12px 12px 0 0 !important; }
+  .vc-step:last-child { border-radius:0 0 12px 12px !important; }
+}
+
+/* ===== ENGINE CARDS ===== */
+.engine-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+@media(max-width:900px) { .engine-grid { grid-template-columns:repeat(2, 1fr); } }
+@media(max-width:600px) { .engine-grid { grid-template-columns:1fr; } }
+.engine-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:22px;
+  transition:all 0.3s;
+  position:relative;
+  overflow:hidden;
+  cursor:default;
+}
+.engine-card:hover { transform:translateY(-3px); border-color:var(--accent); box-shadow:0 8px 24px rgba(0,0,0,0.3); }
+.engine-card.flagship {
+  background:linear-gradient(135deg, rgba(0,212,255,0.12), rgba(129,140,248,0.06));
+  border-color:rgba(0,212,255,0.4);
+}
+.engine-card.flagship::after {
+  content:'FLAGSHIP';
+  position:absolute; top:14px; right:14px;
+  font-size:10px; font-weight:800; letter-spacing:0.08em;
+  color:var(--bg-0); background:var(--accent);
+  padding:3px 8px; border-radius:4px;
+}
+.engine-card .platform-name {
+  font-family:'JetBrains Mono', monospace;
+  font-size:18px;
+  font-weight:700;
+  letter-spacing:-0.01em;
+  margin-bottom:4px;
+}
+.engine-card .platform-sub { font-size:12px; color:var(--text-muted); margin-bottom:14px; }
+.engine-card .platform-desc { font-size:13px; color:var(--text-dim); margin-bottom:14px; }
+.engine-card .platform-meta {
+  display:flex; gap:12px; flex-wrap:wrap;
+  font-size:11px;
+  color:var(--text-muted);
+  border-top:1px solid var(--border);
+  padding-top:12px;
+}
+.engine-card .platform-meta span strong { color:var(--text); }
+
+/* ===== SEGMENT COMPARISON ===== */
+.segment-compare {
+  display:grid; grid-template-columns:1fr 1fr; gap:20px;
+}
+@media(max-width:768px) { .segment-compare { grid-template-columns:1fr; } }
+.segment-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:30px;
+  position:relative;
+  overflow:hidden;
+}
+.segment-card.es { background:linear-gradient(135deg, rgba(0,212,255,0.04), transparent); }
+.segment-card.crs { background:linear-gradient(135deg, rgba(251,191,36,0.06), transparent); border-color:rgba(251,191,36,0.3); }
+.segment-card .seg-name { font-size:14px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted); margin-bottom:6px; font-weight:700; }
+.segment-card h3 { font-size:24px; font-weight:800; margin-bottom:6px; }
+.segment-card .tag { display:inline-block; padding:4px 10px; border-radius:100px; font-size:11px; font-weight:700; margin-bottom:18px; }
+.segment-card.es .tag { background:rgba(0,212,255,0.15); color:var(--accent); }
+.segment-card.crs .tag { background:rgba(251,191,36,0.15); color:var(--gold); }
+.segment-stat-row { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px dashed var(--border); }
+.segment-stat-row:last-child { border:none; }
+.segment-stat-row .lbl { font-size:13px; color:var(--text-dim); }
+.segment-stat-row .val { font-family:'JetBrains Mono', monospace; font-weight:700; font-size:14px; }
+
+/* ===== BULL VS BEAR ===== */
+.bullbear {
+  display:grid; grid-template-columns:1fr 1fr; gap:24px;
+}
+@media(max-width:768px) { .bullbear { grid-template-columns:1fr; } }
+.bb-side {
+  border-radius:16px; padding:30px;
+  border:1px solid;
+}
+.bb-side.bull {
+  background:linear-gradient(135deg, rgba(16,185,129,0.08), transparent);
+  border-color:rgba(16,185,129,0.3);
+}
+.bb-side.bear {
+  background:linear-gradient(135deg, rgba(239,68,68,0.08), transparent);
+  border-color:rgba(239,68,68,0.3);
+}
+.bb-side h3 { font-size:24px; font-weight:800; margin-bottom:18px; display:flex; align-items:center; gap:10px; }
+.bb-side.bull h3 { color:var(--bull); }
+.bb-side.bear h3 { color:var(--bear); }
+.bb-point {
+  background:rgba(255,255,255,0.02);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px 16px;
+  margin-bottom:10px;
+}
+.bb-point h5 { font-size:14px; font-weight:700; margin-bottom:4px; }
+.bb-point p { font-size:13px; color:var(--text-dim); }
+.bb-point .metric {
+  display:inline-block;
+  font-family:'JetBrains Mono', monospace;
+  font-size:11px;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:4px;
+  margin-top:8px;
+}
+.bb-side.bull .bb-point .metric { background:rgba(16,185,129,0.15); color:var(--bull); }
+.bb-side.bear .bb-point .metric { background:rgba(239,68,68,0.15); color:var(--bear); }
+
+/* ===== TABLE ===== */
+table.dataset {
+  width:100%;
+  border-collapse:collapse;
+  font-size:14px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+}
+table.dataset th, table.dataset td {
+  padding:14px 16px;
+  text-align:left;
+  border-bottom:1px solid var(--border);
+}
+table.dataset th {
+  background:var(--bg-2);
+  font-size:12px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  color:var(--text-muted);
+}
+table.dataset tr:last-child td { border-bottom:none; }
+table.dataset td.num { font-family:'JetBrains Mono', monospace; font-weight:600; }
+table.dataset tr:hover td { background:rgba(0,212,255,0.03); }
+.tag-pill { display:inline-block; padding:3px 10px; border-radius:100px; font-size:11px; font-weight:700; }
+.tag-buy { background:rgba(16,185,129,0.15); color:var(--bull); }
+.tag-hold { background:rgba(245,158,11,0.15); color:var(--neutral); }
+
+/* ===== TIMELINE ===== */
+.timeline {
+  position:relative;
+  padding-left:32px;
+}
+.timeline::before {
+  content:'';
+  position:absolute;
+  left:8px; top:0; bottom:0;
+  width:2px;
+  background:var(--border);
+}
+.tl-item {
+  position:relative;
+  padding-bottom:30px;
+}
+.tl-item::before {
+  content:'';
+  position:absolute;
+  left:-30px; top:6px;
+  width:14px; height:14px; border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 0 4px var(--bg-0), 0 0 0 6px rgba(0,212,255,0.3);
+}
+.tl-item.future::before { background:var(--gold); box-shadow:0 0 0 4px var(--bg-0), 0 0 0 6px rgba(251,191,36,0.3); }
+.tl-date { font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--accent); font-weight:700; }
+.tl-item.future .tl-date { color:var(--gold); }
+.tl-title { font-size:16px; font-weight:700; margin:4px 0; }
+.tl-desc { font-size:14px; color:var(--text-dim); }
+
+/* ===== MOAT VISUAL ===== */
+.moat-container {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:360px;
+  margin:20px 0 40px;
+}
+.moat-ring {
+  position:absolute;
+  border-radius:50%;
+  border:2px dashed;
+}
+.moat-ring.r1 { width:340px; height:340px; border-color:rgba(251,191,36,0.4); }
+.moat-ring.r2 { width:260px; height:260px; border-color:rgba(0,212,255,0.4); }
+.moat-ring.r3 { width:180px; height:180px; border-color:rgba(129,140,248,0.5); }
+.moat-core {
+  width:100px; height:100px; border-radius:50%;
+  background:linear-gradient(135deg, var(--accent), var(--accent-3));
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; color:var(--bg-0); font-size:14px;
+  text-align:center; box-shadow:0 0 30px rgba(0,212,255,0.5);
+  z-index:2;
+}
+.moat-label {
+  position:absolute;
+  background:var(--surface);
+  border:1px solid var(--border);
+  padding:6px 12px;
+  border-radius:100px;
+  font-size:12px;
+  font-weight:700;
+}
+@media(max-width:600px) { .moat-container { display:none; } }
+
+/* ===== MAP ===== */
+#globalMap {
+  height:520px;
+  border-radius:16px;
+  border:1px solid var(--border);
+  background:var(--bg-2);
+}
+.leaflet-container { background:var(--bg-1); }
+.leaflet-popup-content-wrapper {
+  background:var(--surface) !important;
+  color:var(--text) !important;
+  border-radius:10px !important;
+  border:1px solid var(--border) !important;
+}
+.leaflet-popup-tip { background:var(--surface) !important; }
+.leaflet-popup-content { margin:14px 16px !important; font-family:'Inter', sans-serif !important; }
+.leaflet-popup-content h4 { color:var(--accent); font-size:14px; margin-bottom:6px; }
+.leaflet-popup-content p { color:var(--text-dim); font-size:12px; margin:0; }
+.leaflet-control-attribution { background:rgba(0,0,0,0.6) !important; color:var(--text-muted) !important; }
+.leaflet-control-attribution a { color:var(--text-dim) !important; }
+
+.map-legend {
+  display:flex; gap:18px; flex-wrap:wrap;
+  margin-top:16px;
+  padding:14px 18px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  font-size:13px;
+}
+.legend-item { display:flex; align-items:center; gap:8px; }
+.legend-dot { width:12px; height:12px; border-radius:50%; }
+
+/* ===== RISK MATRIX ===== */
+.risk-matrix {
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:12px;
+}
+@media(max-width:768px) { .risk-matrix { grid-template-columns:1fr; } }
+.risk-card {
+  padding:20px;
+  border-radius:12px;
+  border:1px solid;
+  background:var(--surface);
+  position:relative;
+}
+.risk-card.high { border-color:rgba(239,68,68,0.4); background:linear-gradient(135deg, rgba(239,68,68,0.06), transparent); }
+.risk-card.med { border-color:rgba(245,158,11,0.4); background:linear-gradient(135deg, rgba(245,158,11,0.06), transparent); }
+.risk-card.low { border-color:rgba(16,185,129,0.4); background:linear-gradient(135deg, rgba(16,185,129,0.06), transparent); }
+.risk-card .level {
+  position:absolute; top:14px; right:14px;
+  font-size:10px; font-weight:800; letter-spacing:0.06em;
+  padding:3px 8px; border-radius:4px;
+}
+.risk-card.high .level { background:rgba(239,68,68,0.2); color:var(--bear); }
+.risk-card.med .level { background:rgba(245,158,11,0.2); color:var(--neutral); }
+.risk-card.low .level { background:rgba(16,185,129,0.2); color:var(--bull); }
+.risk-card h4 { font-size:16px; font-weight:700; margin-bottom:8px; padding-right:60px; }
+.risk-card p { font-size:13px; color:var(--text-dim); }
+
+/* ===== CHARTS ===== */
+.chart-container {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:24px;
+  position:relative;
+  height:380px;
+}
+.chart-container.tall { height:440px; }
+.chart-title { font-size:16px; font-weight:700; margin-bottom:4px; }
+.chart-sub { font-size:13px; color:var(--text-muted); margin-bottom:16px; }
+.chart-canvas-wrap { position:relative; height:calc(100% - 50px); }
+
+/* ===== CITATION ===== */
+.cite { font-size:11px; color:var(--text-muted); font-style:italic; margin-top:6px; }
+.cite::before { content:'⌜ '; }
+
+/* ===== FOOTER ===== */
+footer {
+  background:var(--bg-1);
+  border-top:1px solid var(--border);
+  padding:50px 0 30px;
+  margin-top:80px;
+}
+footer p { color:var(--text-dim); font-size:13px; margin-bottom:8px; }
+
+/* ===== TRADINGVIEW ===== */
+.tv-wrapper {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  overflow:hidden;
+  height:600px;
+}
+
+/* Animated counter */
+.counter[data-value] { display:inline-block; }
+
+/* ===== UTILITY ===== */
+.flex { display:flex; }
+.flex-between { display:flex; justify-content:space-between; align-items:center; }
+.flex-col { display:flex; flex-direction:column; }
+.gap-md { gap:16px; }
+.text-accent { color:var(--accent); }
+.text-gold { color:var(--gold); }
+.text-bull { color:var(--bull); }
+.text-bear { color:var(--bear); }
+.text-muted { color:var(--text-muted); }
+.fw-bold { font-weight:700; }
+.fw-black { font-weight:900; }
+.mb-sm { margin-bottom:12px; }
+.mb-md { margin-bottom:24px; }
+.mb-lg { margin-bottom:40px; }
+.mt-md { margin-top:24px; }
+.mono { font-family:'JetBrains Mono', monospace; }
+.center { text-align:center; }
+
+/* Bar list */
+.bar-list { display:flex; flex-direction:column; gap:14px; }
+.bar-item { }
+.bar-item-head { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+.bar-item-head .lbl { color:var(--text); font-weight:600; }
+.bar-item-head .val { color:var(--accent); font-family:'JetBrains Mono', monospace; font-weight:700; }
+.bar-track { height:8px; background:var(--bg-3); border-radius:100px; overflow:hidden; }
+.bar-fill { height:100%; background:linear-gradient(90deg, var(--accent), var(--accent-3)); border-radius:100px; transition:width 1.2s ease-out; }
+.bar-fill.gold { background:linear-gradient(90deg, var(--gold), #f59e0b); }
+.bar-fill.bull { background:linear-gradient(90deg, var(--bull), #34d399); }
+.bar-fill.bear { background:linear-gradient(90deg, var(--bear), #f87171); }
+
+/* Frenemy diagram */
+.frenemy-diagram {
+  display:grid;
+  grid-template-columns:1fr 80px 1fr;
+  align-items:center;
+  gap:0;
+  margin:30px 0;
+  font-family:'Inter', sans-serif;
+}
+.frenemy-side {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:24px;
+  text-align:center;
+}
+.frenemy-side h4 { font-size:18px; font-weight:800; margin-bottom:6px; }
+.frenemy-side ul { list-style:none; margin-top:12px; }
+.frenemy-side li { padding:6px 0; font-size:13px; color:var(--text-dim); border-bottom:1px dashed var(--border); }
+.frenemy-side li:last-child { border:none; }
+.frenemy-arrow {
+  text-align:center;
+  font-size:32px;
+  color:var(--accent);
+  position:relative;
+}
+.frenemy-arrow::after {
+  content:'';
+  position:absolute; top:50%; left:0; right:0;
+  border-top:2px dashed var(--accent);
+  z-index:-1;
+}
+@media(max-width:768px) {
+  .frenemy-diagram { grid-template-columns:1fr; gap:12px; }
+  .frenemy-arrow { font-size:24px; transform:rotate(90deg); }
+  .frenemy-arrow::after { display:none; }
+}
+
+/* Quick info box */
+.info-box {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-left:4px solid var(--accent);
+  padding:18px 22px;
+  border-radius:0 12px 12px 0;
+  margin:18px 0;
+  font-size:14px;
+}
+.info-box strong { color:var(--accent); }
+.info-box.gold { border-left-color:var(--gold); }
+.info-box.gold strong { color:var(--gold); }
+.info-box.bull { border-left-color:var(--bull); }
+.info-box.bull strong { color:var(--bull); }
+.info-box.bear { border-left-color:var(--bear); }
+.info-box.bear strong { color:var(--bear); }
+
+/* ===== Capital allocation buckets ===== */
+.allocation-grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:14px; }
+@media(max-width:1024px) { .allocation-grid { grid-template-columns:repeat(3, 1fr); } }
+@media(max-width:600px) { .allocation-grid { grid-template-columns:repeat(2, 1fr); } }
+.alloc-bucket {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:20px;
+  text-align:center;
+  position:relative;
+}
+.alloc-bucket .icon {
+  font-size:24px; margin-bottom:10px;
+  display:flex; align-items:center; justify-content:center;
+  width:44px; height:44px; border-radius:10px;
+  background:rgba(0,212,255,0.1); color:var(--accent);
+  margin:0 auto 12px;
+}
+.alloc-bucket h5 { font-size:14px; font-weight:700; margin-bottom:4px; }
+.alloc-bucket p { font-size:12px; color:var(--text-dim); }
+
+/* Two-col text */
+.two-col { columns:2; column-gap:36px; }
+@media(max-width:768px) { .two-col { columns:1; } }
+.two-col p { break-inside:avoid; margin-bottom:14px; }
+
+/* ===== People cards ===== */
+.people-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+@media(max-width:1024px) { .people-grid { grid-template-columns:repeat(2,1fr); } }
+@media(max-width:600px) { .people-grid { grid-template-columns:1fr; } }
+.person-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:20px;
+}
+.person-avatar {
+  width:48px; height:48px; border-radius:50%;
+  background:linear-gradient(135deg, var(--accent), var(--accent-3));
+  color:var(--bg-0); font-weight:900;
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px;
+  margin-bottom:12px;
+}
+.person-name { font-size:15px; font-weight:700; }
+.person-role { font-size:12px; color:var(--accent); font-weight:600; margin-bottom:8px; }
+.person-bio { font-size:12px; color:var(--text-dim); }
+
+/* ===== Catalyst chips ===== */
+.chip {
+  display:inline-flex; align-items:center; gap:6px;
+  padding:5px 11px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:100px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--text-dim);
+  margin-right:6px;
+  margin-bottom:6px;
+}
+.chip.bull { color:var(--bull); border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.06); }
+.chip.bear { color:var(--bear); border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.06); }
+.chip.gold { color:var(--gold); border-color:rgba(251,191,36,0.3); background:rgba(251,191,36,0.06); }
+
+</style>
+</head>
+<body>
+
+<!-- ============== STICKY NAV ============== -->
+<nav class="sticky-nav">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="logo">SA</div>
+      <div>
+        <div>StandardAero</div>
+        <div class="ticker">NYSE: SARO</div>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="#pitch">Pitch</a>
+      <a href="#mro-101">MRO 101</a>
+      <a href="#business">Business</a>
+      <a href="#engines">Engines</a>
+      <a href="#leap">LEAP</a>
+      <a href="#footprint">Footprint</a>
+      <a href="#financials">Financials</a>
+      <a href="#moat">Moat</a>
+      <a href="#bullbear">Bull/Bear</a>
+      <a href="#valuation">Valuation</a>
+      <a href="#risks">Risks</a>
+      <a href="#catalysts">Catalysts</a>
+      <a href="#chart">Chart</a>
+    </div>
+    <div class="nav-cta">
+      <span class="live-dot"></span>
+      <span>LIVE • SARO</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ============== HERO ============== -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-tag">⚙️ Aerospace MRO • Pure-Play Engine Aftermarket</div>
+        <h1>The world's only fully independent <span class="accent">jet-engine repair shop</span> at scale.</h1>
+        <p class="hero-sub">StandardAero is the Jiffy Lube + transmission shop for jet engines. Airlines and military operators send their engines here when they come off the wing — to be torn down, inspected, and rebuilt. They don't make engines (GE, Pratt & Whitney, Rolls-Royce, Safran do). They're licensed to repair them. And they're the largest independent in the world.</p>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <div class="label">FY25 Revenue</div>
+            <div class="value">$<span class="counter" data-value="6.06" data-decimals="2">0.00</span>B</div>
+            <div class="delta up">▲ +15.8% YoY</div>
+          </div>
+          <div class="hero-stat">
+            <div class="label">FY25 Adj. EBITDA</div>
+            <div class="value">$<span class="counter" data-value="808" data-decimals="0">0</span>M</div>
+            <div class="delta up">▲ 13.3% margin</div>
+          </div>
+          <div class="hero-stat">
+            <div class="label">LEAP Lifetime Value</div>
+            <div class="value">$<span class="counter" data-value="60" data-decimals="0">0</span>B</div>
+            <div class="delta up">30-yr CFM license</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-card-title">The Thesis in 5 lines</div>
+        <div class="thesis-row"><div class="num">01</div><div><strong>Critical infrastructure asset.</strong> 50+ facilities, 40+ OEM licenses, 100% historical license-renewal rate.</div></div>
+        <div class="thesis-row"><div class="num">02</div><div><strong>Sticky, non-discretionary demand.</strong> 77% of revenue under long-term contracts. Engines must be rebuilt — by law.</div></div>
+        <div class="thesis-row"><div class="num">03</div><div><strong>LEAP is a 30-year monopoly play in the Americas.</strong> Up to $60B lifetime revenue.</div></div>
+        <div class="thesis-row"><div class="num">04</div><div><strong>5,200 missing planes.</strong> Post-COVID delivery shortfall = older fleet, more maintenance.</div></div>
+        <div class="thesis-row"><div class="num">05</div><div><strong>Trades at a discount.</strong> 30% below peers on 2027 EV/EBITDA — PE overhang and "show-me" LEAP execution.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== KEY METRICS BAND ============== -->
+<section style="padding:0 0 40px;">
+  <div class="container">
+    <div class="metric-band">
+      <div>
+        <div class="label">Stock Price</div>
+        <div class="val">~$26</div>
+        <div class="sub">Market cap ~$8.6B</div>
+      </div>
+      <div>
+        <div class="label">Founded</div>
+        <div class="val">1911</div>
+        <div class="sub">Winnipeg, Canada</div>
+      </div>
+      <div>
+        <div class="label">Employees</div>
+        <div class="val">~8,000</div>
+        <div class="sub">6 continents</div>
+      </div>
+      <div>
+        <div class="label">OEM Licenses</div>
+        <div class="val">40+</div>
+        <div class="sub">100% renewal rate</div>
+      </div>
+      <div>
+        <div class="label">Proprietary Repairs</div>
+        <div class="val">20,000+</div>
+        <div class="sub">475+ for LEAP alone</div>
+      </div>
+      <div>
+        <div class="label">Net Leverage</div>
+        <div class="val">2.6x</div>
+        <div class="sub">Target 2.0–3.0x</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== 30-SECOND PITCH ============== -->
+<section id="pitch">
+  <div class="container">
+    <div class="section-tag">Plain English Primer</div>
+    <h2 class="section-title">First, what does StandardAero <em>actually</em> do?</h2>
+    <p class="section-sub">Forget aerospace jargon. Here's the whole company explained in everyday terms.</p>
+
+    <div class="plain-box">
+      <p><strong>Imagine your car.</strong> Every so often, you take it in for an oil change. Every 60,000 miles you might rebuild the transmission. Every 100,000 miles the engine needs serious work. You don't go to Toyota for that — you go to a specialist shop. <strong>StandardAero is that specialist shop, but for jet engines.</strong></p>
+      <p>An engine on a Boeing 737 or Airbus A320 has to come off the wing every 5–10 years to be torn apart, inspected, and put back together. The technical term for this is <strong>MRO</strong> — Maintenance, Repair & Overhaul. Airlines don't do this themselves; they send the engine to a licensed shop. SARO is the biggest <em>independent</em> licensed shop in the world. (Independent meaning: not owned by Boeing, Airbus, GE, or Pratt & Whitney.)</p>
+    </div>
+
+    <div class="grid grid-3 mb-md">
+      <div class="card">
+        <div class="card-title">What they DON'T do</div>
+        <p>SARO doesn't <strong>build</strong> engines. The engine manufacturers — GE, Pratt & Whitney, Rolls-Royce, Safran, Honeywell — do that. SARO is licensed by those manufacturers to repair their engines.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">What they DO do</div>
+        <p>SARO performs scheduled overhauls and unscheduled repairs on gas turbine engines + APUs (the small power unit in the tail). They also have a separate, very profitable business repairing individual <strong>components</strong> within an engine.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Who pays them</div>
+        <p>Commercial airlines (Southwest, Delta, etc.), military operators (US Navy, Army), business jet owners, and engine lessors (AerCap, AviLease) who lease engines to airlines. The work is mandated by aviation regulators.</p>
+      </div>
+    </div>
+
+    <div class="analogy-box">
+      <strong>The "Pizza Hut franchisee" analogy:</strong> Imagine Pizza Hut corporate (the OEM) lets a few independent operators run authorized Pizza Hut locations. Pizza Hut sells them the cheese (parts), takes a licensing fee, but also still operates their own corporate-owned stores. SARO is one of those independent operators — licensed by the brand, dependent on it for ingredients, and competing with it directly. This is the "frenemy" dynamic. (More on this below.)
+    </div>
+  </div>
+</section>
+
+<!-- ============== MRO 101 ============== -->
+<section id="mro-101">
+  <div class="container">
+    <div class="section-tag">First Principles</div>
+    <h2 class="section-title">How the aviation industry actually makes money</h2>
+    <p class="section-sub">Two completely different businesses live under one roof in aerospace. Understanding the difference is half the battle.</p>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">1️⃣ Original Equipment (OE)</div>
+        <h3 style="font-size:22px; margin-bottom:12px;">Selling new airplanes & engines</h3>
+        <p style="color:var(--text-dim); margin-bottom:14px;">Boeing and Airbus build airframes. GE, Pratt & Whitney, Rolls-Royce, Safran build engines. Airlines buy them.</p>
+        <ul style="list-style:none; padding-left:0;">
+          <li style="padding:6px 0; border-bottom:1px dashed var(--border);">📈 Driven by airline demand & global GDP</li>
+          <li style="padding:6px 0; border-bottom:1px dashed var(--border);">⏳ Boeing + Airbus have a ~10-year backlog</li>
+          <li style="padding:6px 0;">💰 New engines often sold at <em>low margin or a loss</em></li>
+        </ul>
+      </div>
+      <div class="card" style="background:linear-gradient(135deg, rgba(0,212,255,0.06), transparent); border-color:var(--accent);">
+        <div class="card-title text-accent">2️⃣ Aftermarket — SARO's home turf</div>
+        <h3 style="font-size:22px; margin-bottom:12px;">Keeping flying planes flying</h3>
+        <p style="color:var(--text-dim); margin-bottom:14px;">Replacement parts, scheduled overhauls, on-wing repairs, component repairs.</p>
+        <ul style="list-style:none; padding-left:0;">
+          <li style="padding:6px 0; border-bottom:1px dashed var(--border);">📈 Driven by fleet age × flight hours</li>
+          <li style="padding:6px 0; border-bottom:1px dashed var(--border);">💎 <strong>Where engine makers make most of their actual profit</strong></li>
+          <li style="padding:6px 0;">🛡️ Inflation-protected, recession-resilient</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="analogy-box mt-md">
+      <strong>The Printer-and-Ink Model.</strong> A jet engine is sold to an airline at low or zero margin — like a printer at the office store. The engine maker then makes their money over the next 25 years selling spare parts and authorized service for that engine. The "ink" is the aftermarket. SARO's entire business is selling the ink.
+    </div>
+
+    <h3 style="font-size:24px; font-weight:800; margin:48px 0 20px;">Where SARO sits in the value chain</h3>
+    <div class="value-chain">
+      <div class="vc-step">
+        <h4>Step 1</h4>
+        <h3>OEMs</h3>
+        <p>GE, Pratt & Whitney, Rolls-Royce, Safran, Honeywell — design and build engines. License repair work to authorized partners.</p>
+      </div>
+      <div class="vc-step">
+        <h4>Step 2</h4>
+        <h3>Airframers</h3>
+        <p>Boeing & Airbus install OEM engines on airframes. Sell new aircraft to airlines.</p>
+      </div>
+      <div class="vc-step you">
+        <h4>Step 3 → SARO</h4>
+        <h3>Independent MRO</h3>
+        <p>Licensed by OEMs to perform overhauls. Buys parts from OEMs. Charges airlines for labor + parts. <strong>This is SARO.</strong></p>
+      </div>
+      <div class="vc-step">
+        <h4>Step 4</h4>
+        <h3>Operators</h3>
+        <p>Airlines, lessors (AerCap, AviLease), military, biz-jet owners. They pay SARO when engines need rebuilding.</p>
+      </div>
+    </div>
+
+    <h3 style="font-size:22px; font-weight:700; margin:48px 0 18px;">Why aftermarket is in a "supercycle" right now</h3>
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="card-big text-gold">5,200</div>
+        <p style="font-size:14px; color:var(--text-dim);">aircraft <strong>missing</strong> from the global fleet vs. expected, since 2018. COVID + 737 MAX grounding broke the delivery cycle.</p>
+      </div>
+      <div class="card">
+        <div class="card-big text-gold">~25 yrs</div>
+        <p style="font-size:14px; color:var(--text-dim);">average <strong>commercial aircraft lifespan</strong>. Older planes need more maintenance per flight hour than new ones.</p>
+      </div>
+      <div class="card">
+        <div class="card-big text-gold">$164B</div>
+        <p style="font-size:14px; color:var(--text-dim);">commercial MRO market by 2034 (3% CAGR). <strong>Engine MRO grows 4% CAGR</strong> — fastest sub-segment.</p>
+      </div>
+    </div>
+
+    <div class="info-box gold mt-md">
+      <strong>The simple math.</strong> Fewer new planes delivered ⇒ airlines fly older planes harder ⇒ engines hit overhaul thresholds faster ⇒ more shop visits at SARO. Plus, the new LEAP engines are showing more durability problems than expected, so they're coming back even more often. Both effects = more work than the baseline forecasts assumed.
+    </div>
+  </div>
+</section>
+
+<!-- ============== BUSINESS MODEL ============== -->
+<section id="business">
+  <div class="section-tag" style="margin-left:24px; margin-left:max(24px, calc((100vw - 1400px)/2 + 24px));">
+  </div>
+  <div class="container">
+    <div class="section-tag">Business Model</div>
+    <h2 class="section-title">Two segments. Two completely different margin profiles.</h2>
+    <p class="section-sub">SARO runs two businesses under one roof. Engine Services is the volume engine. Component Repair Services (CRS) is the hidden gem with 29% EBITDA margins.</p>
+
+    <div class="segment-compare mb-md">
+      <div class="segment-card es">
+        <div class="seg-name">Segment 1 (88% of revenue)</div>
+        <h3>Engine Services</h3>
+        <span class="tag">Volume Driver</span>
+        <p style="margin-bottom:18px; color:var(--text-dim); font-size:14px;">Heavy maintenance: full engine overhauls, scheduled and unscheduled repair. Engines come off the wing, get torn down, inspected, parts replaced or repaired, then reassembled and tested before going back on the wing.</p>
+        <div class="segment-stat-row"><span class="lbl">Q1 2026 Revenue</span><span class="val">$1,447M</span></div>
+        <div class="segment-stat-row"><span class="lbl">Q1 2026 Margin</span><span class="val">12.3%</span></div>
+        <div class="segment-stat-row"><span class="lbl">Key platforms</span><span class="val">LEAP, CFM56, CF34</span></div>
+        <div class="segment-stat-row"><span class="lbl">Customer mix</span><span class="val">Airlines, lessors, military</span></div>
+        <div class="segment-stat-row"><span class="lbl">Margin trajectory</span><span class="val text-bear">Pressured by LEAP ramp</span></div>
+      </div>
+      <div class="segment-card crs">
+        <div class="seg-name">Segment 2 (~11% of revenue, 29% margin)</div>
+        <h3>Component Repair Services (CRS)</h3>
+        <span class="tag">⭐ Hidden Gem</span>
+        <p style="margin-bottom:18px; color:var(--text-dim); font-size:14px;">Repairing individual engine parts — blades, vanes, casings, airfoils — using SARO's own proprietary IP rather than buying expensive new OEM parts. Repair at 20–25% of new-part list price; resell at 60% of list. Massive margin spread.</p>
+        <div class="segment-stat-row"><span class="lbl">Q1 2026 Revenue</span><span class="val">$180M</span></div>
+        <div class="segment-stat-row"><span class="lbl">Q1 2026 Margin</span><span class="val text-gold">29.2%</span></div>
+        <div class="segment-stat-row"><span class="lbl">Repair catalog</span><span class="val">20,000+ unique repairs</span></div>
+        <div class="segment-stat-row"><span class="lbl">LEAP-specific repairs</span><span class="val">475+ industrialized</span></div>
+        <div class="segment-stat-row"><span class="lbl">Internal sales today</span><span class="val">~10% (target: 30%)</span></div>
+      </div>
+    </div>
+
+    <div class="info-box gold">
+      <strong>Why the CRS strategy is brilliant.</strong> Today, when SARO repairs an engine, ~10% of the parts get repaired internally by their own CRS division — the rest are sent to outside vendors. Management's plan: lift that to 30% by decade-end. Each percentage point shift moves margin from "outside vendor's pocket" → "SARO's pocket." This is the single biggest organic margin lever they have.
+    </div>
+
+    <h3 style="font-size:22px; font-weight:700; margin:48px 0 18px;">Revenue mix by end market (FY25)</h3>
+    <div class="grid grid-3">
+      <div class="card">
+        <h4 style="font-size:16px; margin-bottom:6px;">✈️ Commercial Aerospace</h4>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">~52% of revenue</p>
+        <p style="font-size:14px; color:var(--text-dim);">Engine MRO for narrowbody (LEAP, CFM56) and regional jet (CF34) platforms. Customers: legacy airlines, low-cost carriers, lessors.</p>
+      </div>
+      <div class="card">
+        <h4 style="font-size:16px; margin-bottom:6px;">🛡️ Military & Helicopter</h4>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">~25% of revenue</p>
+        <p style="font-size:14px; color:var(--text-dim);">US Navy, Army, foreign militaries. Platforms: AE 2100, T56, AE 1107C, RR300, MT7 marine. <em>Q1 26 saw shutdown drag.</em></p>
+      </div>
+      <div class="card">
+        <h4 style="font-size:16px; margin-bottom:6px;">🛩️ Business Aviation</h4>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">~23% of revenue</p>
+        <p style="font-size:14px; color:var(--text-dim);">Corporate jets, charter ops. Platforms: HTF7000, PT6A, PW100. <strong>+20% YoY growth in Q1 2026.</strong> Augusta, GA expansion just completed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== ENGINE LINEUP ============== -->
+<section id="engines">
+  <div class="container">
+    <div class="section-tag">Engine Platforms</div>
+    <h2 class="section-title">The portfolio: legacy cash cows + next-gen growth.</h2>
+    <p class="section-sub">SARO supports 40+ engine platforms. Approximately <strong>80% of Engine Services revenue</strong> comes from platforms where SARO is #1 or #2 globally. Below are the most important.</p>
+
+    <div class="engine-grid">
+      <div class="engine-card flagship">
+        <div class="platform-name">CFM LEAP-1A / 1B</div>
+        <div class="platform-sub">Commercial Narrowbody · Next-Gen</div>
+        <div class="platform-desc">Powers the Airbus A320neo and Boeing 737 MAX. SARO has a 30-year CFM Branded Service Agreement (CBSA) — only 5 globally, only 1 in the Americas.</div>
+        <div class="platform-meta">
+          <span><strong>Lifetime value:</strong> $60B</span>
+          <span><strong>Facility:</strong> San Antonio, TX (810k sq ft)</span>
+          <span><strong>Status:</strong> Ramping fast (10→60+ engines)</span>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="platform-name">CFM56-7B / 5B</div>
+        <div class="platform-sub">Commercial Narrowbody · Legacy</div>
+        <div class="platform-desc">The largest installed base in commercial aviation — powers prior-gen 737s and A320s. SARO doubled CFM56 capacity in Dallas/Fort Worth — only independent adding capacity globally.</div>
+        <div class="platform-meta">
+          <span><strong>Position:</strong> #1 globally</span>
+          <span><strong>New facility:</strong> DFW Center of Excellence</span>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="platform-name">CF34-3 / -8 / -10</div>
+        <div class="platform-sub">Regional Jets</div>
+        <div class="platform-desc">The dominant regional-jet engine. Powers Embraer E-jets and Bombardier CRJ. SARO commands the lion's share of CF34 MRO. Winnipeg expansion adds 40% more capacity.</div>
+        <div class="platform-meta">
+          <span><strong>Position:</strong> #1</span>
+          <span><strong>Expansion:</strong> Winnipeg +70k sq ft (late 2026)</span>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="platform-name">PT6A / PW100</div>
+        <div class="platform-sub">Turboprop · Pratt & Whitney</div>
+        <div class="platform-desc">Workhorses on regional turboprops, business turboprops, and military trainers. Just expanded with the May 2026 Unified Turbines acquisition (hot-section repair).</div>
+        <div class="platform-meta">
+          <span><strong>Acquisition:</strong> Unified Turbines (May 2026)</span>
+          <span><strong>Capability:</strong> Hot section repair</span>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="platform-name">Rolls-Royce MT7</div>
+        <div class="platform-sub">Military Marine Gas Turbine</div>
+        <div class="platform-desc">Powers the US Navy's Ship to Shore Connector hovercraft. Long-term agreement signed April 2026 with Rolls-Royce. Defense exposure with US Navy contract.</div>
+        <div class="platform-meta">
+          <span><strong>Customer:</strong> US Navy</span>
+          <span><strong>Signed:</strong> April 2026</span>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="platform-name">Honeywell GTCP36 APU</div>
+        <div class="platform-sub">Auxiliary Power Unit</div>
+        <div class="platform-desc">The "small engine in the tail" that powers the plane on the ground. SARO is the longest-tenured authorized GTCP36 service provider — since 1993. Service centers: Augusta GA, Fleetlands UK.</div>
+        <div class="platform-meta">
+          <span><strong>Tenure:</strong> 30+ years</span>
+          <span><strong>OEM:</strong> Honeywell</span>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="platform-name">Honeywell HTF7000</div>
+        <div class="platform-sub">Business Aviation</div>
+        <div class="platform-desc">Engine on Bombardier Challenger 350 and similar large biz-jets. Augusta, GA facility just completed 80,500 sq ft expansion targeting HTF7000 throughput.</div>
+        <div class="platform-meta">
+          <span><strong>Facility:</strong> Augusta, GA</span>
+          <span><strong>BizAv growth:</strong> +20% YoY Q1 26</span>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="platform-name">Rolls-Royce AE 2100 / T56</div>
+        <div class="platform-sub">Defense / Military Transport</div>
+        <div class="platform-desc">AE 2100 powers the C-130J Super Hercules and P-8 Poseidon. T56 powers older C-130s. Long-running US military contracts. Q1 2026 was hit by US gov shutdown.</div>
+        <div class="platform-meta">
+          <span><strong>Customer:</strong> US DoD + foreign mil</span>
+          <span><strong>Risk:</strong> Budget timing</span>
+        </div>
+      </div>
+      <div class="engine-card">
+        <div class="platform-name">Rolls-Royce RR300</div>
+        <div class="platform-sub">Helicopter Engines</div>
+        <div class="platform-desc">Selected April 2026 as the preferred MRO provider for Robinson Helicopter's R66 RR300 engine. Adds helicopter / GA exposure.</div>
+        <div class="platform-meta">
+          <span><strong>Selected:</strong> April 2026</span>
+          <span><strong>Customer:</strong> Robinson Helicopter</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== LEAP DEEP DIVE ============== -->
+<section id="leap">
+  <div class="container">
+    <div class="section-tag" style="background:rgba(251,191,36,0.1); border-color:rgba(251,191,36,0.3); color:var(--gold);">⭐ The Crown Jewel</div>
+    <h2 class="section-title">The LEAP story: <span class="text-gold">a 30-year, $60B monopoly position.</span></h2>
+    <p class="section-sub">If you understand one thing about SARO, understand this. The LEAP license is the single biggest reason analysts are bullish — and the single biggest reason they're patient on near-term margins.</p>
+
+    <div class="grid grid-2 mb-md">
+      <div class="card" style="background:linear-gradient(135deg, rgba(251,191,36,0.06), transparent); border-color:rgba(251,191,36,0.3);">
+        <div class="card-title text-gold">What is the LEAP engine?</div>
+        <p style="margin-bottom:14px;">The CFM International LEAP-1A and LEAP-1B are the engines on the <strong>newest generation</strong> of single-aisle commercial planes — Airbus A320neo and Boeing 737 MAX. CFM is a 50/50 joint venture between GE Aerospace and France's Safran.</p>
+        <p>It's the most popular new commercial jet engine in the world. <strong>Tens of thousands</strong> will be flying for the next 30+ years.</p>
+      </div>
+      <div class="card" style="background:linear-gradient(135deg, rgba(251,191,36,0.06), transparent); border-color:rgba(251,191,36,0.3);">
+        <div class="card-title text-gold">SARO's coveted position</div>
+        <p style="margin-bottom:14px;">In March 2023, SARO signed the <strong>first non-airline CFM Branded Service Agreement (CBSA)</strong> in the Americas. This is a 30-year license to perform LEAP MRO on behalf of CFM.</p>
+        <p>Globally there are only <strong>5 fully licensed independent LEAP shops</strong>. SARO is the only one in the Americas. The license was earned, not bought — and it's effectively replicable only every several decades.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-4 mb-md">
+      <div class="card">
+        <div class="card-big text-gold">$60B</div>
+        <p style="font-size:14px;">Estimated <strong>lifetime revenue</strong> if SARO captures ~10% of LEAP MRO market.</p>
+      </div>
+      <div class="card">
+        <div class="card-big text-gold">$1B</div>
+        <p style="font-size:14px;">Annual <strong>revenue target by 2030</strong> from the LEAP platform alone.</p>
+      </div>
+      <div class="card">
+        <div class="card-big text-gold">810k sq ft</div>
+        <p style="font-size:14px;">Dedicated <strong>San Antonio LEAP facility</strong> — fully industrialized 2025.</p>
+      </div>
+      <div class="card">
+        <div class="card-big text-gold">2x in 2026</div>
+        <p style="font-size:14px;">LEAP <strong>revenue is expected to double</strong> year-over-year in 2026 (Bernstein).</p>
+      </div>
+    </div>
+
+    <div class="chart-container" style="height:380px;">
+      <div class="chart-title">LEAP shop visits ramp at SARO</div>
+      <div class="chart-sub">From 10 inductions in 2024 to a multi-decade buildout. Each engine typically generates $5-10M in shop-visit revenue.</div>
+      <div class="chart-canvas-wrap"><canvas id="leapRamp"></canvas></div>
+    </div>
+
+    <h3 style="font-size:22px; font-weight:700; margin:36px 0 18px;">Regulatory approvals secured</h3>
+    <p style="color:var(--text-dim); margin-bottom:18px;">By April 2026, the LEAP facility had cleared aviation authorities globally — meaning customers worldwide can have their engines serviced here.</p>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <span class="chip gold">🇺🇸 FAA (US)</span>
+      <span class="chip gold">🇪🇺 EASA (Europe)</span>
+      <span class="chip gold">🇨🇳 CAAC (China)</span>
+      <span class="chip gold">🇮🇳 DGCA (India)</span>
+      <span class="chip gold">🇯🇵 JCAB (Japan)</span>
+      <span class="chip gold">🇦🇪 GCAA (UAE)</span>
+    </div>
+
+    <div class="info-box bear mt-md">
+      <strong>The catch — and the bull's reply.</strong> LEAP runs at near-zero margin until 2028 (a ~90 bps drag on 2026 enterprise margins). New programs always lose money during the 3–5 year industrialization curve — fixed overhead is in place but volume hasn't caught up. <em>Bull view:</em> this is the price of admission to a 30-year cash cow. Bears say the curve could take longer than promised. Both are right at different time horizons.
+    </div>
+
+    <div class="info-box gold mt-md">
+      <strong>Why durability problems on LEAP are <em>good</em> for SARO.</strong> Counterintuitive but real: the LEAP engine has well-documented issues with <strong>fuel nozzles and high-pressure turbines</strong>. Engines are coming back to the shop earlier and more often than the original 30-year forecast assumed. That's bad news for airlines, bad news for CFM's reputation — but more shop visits = more revenue for SARO.
+    </div>
+  </div>
+</section>
+
+<!-- ============== GLOBAL FOOTPRINT ============== -->
+<section id="footprint">
+  <div class="container">
+    <div class="section-tag">Global Operations</div>
+    <h2 class="section-title">50+ facilities. 6 continents. 6 million square feet.</h2>
+    <p class="section-sub">SARO's physical footprint is itself a moat — these facilities aren't replicable in less than a decade. Click any pin to see what happens there.</p>
+
+    <div id="globalMap"></div>
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--gold);"></div><span><strong>Center of Excellence</strong> — flagship facility</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div><span><strong>Engine Services</strong> — main MRO shop</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#a78bfa;"></div><span><strong>Component Repair</strong> — CRS facility</span></div>
+      <div class="legend-item"><div class="legend-dot" style="background:#10b981;"></div><span><strong>Business Aviation / APU</strong></span></div>
+    </div>
+
+    <div class="grid grid-4 mt-md">
+      <div class="card">
+        <div class="card-title">San Antonio, TX</div>
+        <h4 style="font-size:18px;">LEAP Center</h4>
+        <p style="font-size:13px; color:var(--text-dim); margin-top:6px;">810,000 sq ft. The flagship LEAP industrialization site. First PRSV delivered Feb 2026.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Dallas/Fort Worth, TX</div>
+        <h4 style="font-size:18px;">CFM56 Center of Excellence</h4>
+        <p style="font-size:13px; color:var(--text-dim); margin-top:6px;">Doubled CFM56 capacity. Only independent MRO adding meaningful CFM56 capacity globally.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Winnipeg, Canada</div>
+        <h4 style="font-size:18px;">Heritage Site (1911)</h4>
+        <p style="font-size:13px; color:var(--text-dim); margin-top:6px;">Where it all started. 70,000 sq ft expansion in flight (CF34/CFM56). +40% capacity by late 2026.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Augusta, GA</div>
+        <h4 style="font-size:18px;">Business Aviation Hub</h4>
+        <p style="font-size:13px; color:var(--text-dim); margin-top:6px;">80,500 sq ft expansion done. HTF7000 throughput. Also primary GTCP36 APU center.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== REVENUE & COST DRIVERS ============== -->
+<section id="drivers">
+  <div class="container">
+    <div class="section-tag">Where the money comes from — and goes</div>
+    <h2 class="section-title">Revenue drivers & cost structure, plain English.</h2>
+    <p class="section-sub">If flight hours go up 10%, what happens to SARO's revenue? If GE raises spare-part prices 5%, what happens to margins? Here's the lever map.</p>
+
+    <div class="grid grid-2 mb-md">
+      <div class="card">
+        <h3 style="font-size:20px; margin-bottom:14px;">📈 Top 5 Revenue Drivers</h3>
+        <div class="bar-list">
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">1. Global flight hours flown</span><span class="val">+++</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:95%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">2. Average global fleet age</span><span class="val">+++</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:90%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">3. LEAP shop-visit ramp pace</span><span class="val">+++</span></div>
+            <div class="bar-track"><div class="bar-fill gold" style="width:88%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">4. New OEM license wins</span><span class="val">++</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:65%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">5. M&A bolt-ons (CRS focus)</span><span class="val">++</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:55%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">6. US defense budget &amp; CR risk</span><span class="val">+/–</span></div>
+            <div class="bar-track"><div class="bar-fill bear" style="width:40%;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:20px; margin-bottom:14px;">💰 Top 5 Cost Drivers</h3>
+        <div class="bar-list">
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">1. OEM spare-part prices (passed-through)</span><span class="val">– – –</span></div>
+            <div class="bar-track"><div class="bar-fill bear" style="width:92%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">2. Skilled technician labor</span><span class="val">– –</span></div>
+            <div class="bar-track"><div class="bar-fill bear" style="width:75%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">3. New-program industrialization (LEAP)</span><span class="val">– –</span></div>
+            <div class="bar-track"><div class="bar-fill bear" style="width:70%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">4. Energy &amp; raw materials inflation</span><span class="val">–</span></div>
+            <div class="bar-track"><div class="bar-fill bear" style="width:55%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">5. CRS internalization (turning – into +)</span><span class="val">+++</span></div>
+            <div class="bar-track"><div class="bar-fill bull" style="width:80%;"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-item-head"><span class="lbl">6. Pass-through elimination ($300–400M)</span><span class="val">+</span></div>
+            <div class="bar-track"><div class="bar-fill bull" style="width:65%;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>The "ex-pass-through" framing — important.</strong> Headline revenue growth in 2026 is guided to <strong>4–6%</strong>. That looks weak. But management is intentionally <em>shrinking</em> $300–400M of low-margin "material pass-through" revenue (parts they buy and resell at zero markup just to absorb spend). Strip that out and "real" growth is <strong>~11%</strong>. Different number, same business.
+    </div>
+  </div>
+</section>
+
+<!-- ============== FINANCIALS ============== -->
+<section id="financials">
+  <div class="container">
+    <div class="section-tag">Financials</div>
+    <h2 class="section-title">Six years of growth — with a margin pothole on the LEAP ramp.</h2>
+    <p class="section-sub">Revenue and EBITDA trajectory. The 2026 guidance reflects intentional shrink of pass-through revenue + LEAP industrialization drag. 2027 is when leverage works.</p>
+
+    <div class="grid grid-2 mb-md">
+      <div class="chart-container tall">
+        <div class="chart-title">Revenue & Adjusted EBITDA — Annual</div>
+        <div class="chart-sub">Revenue (bars) + EBITDA margin (line). Note margin compression in 2026E from LEAP ramp.</div>
+        <div class="chart-canvas-wrap"><canvas id="revEbitda"></canvas></div>
+      </div>
+      <div class="chart-container tall">
+        <div class="chart-title">Quarterly EBITDA (2025–2027E)</div>
+        <div class="chart-sub">Bernstein quarterly model. EBITDA grows from $808M (FY25A) → $894M (FY26E) → $1,018M (FY27E).</div>
+        <div class="chart-canvas-wrap"><canvas id="quarterlyEbitda"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mb-md">
+      <div class="chart-container tall">
+        <div class="chart-title">Free Cash Flow — the inflection point</div>
+        <div class="chart-sub">From $(45)M FCF in FY24 → $209M in FY25 → guided $270–300M in FY26. Q1 always seasonally negative.</div>
+        <div class="chart-canvas-wrap"><canvas id="fcfChart"></canvas></div>
+      </div>
+      <div class="chart-container tall">
+        <div class="chart-title">Net Leverage — deleveraging post-IPO</div>
+        <div class="chart-sub">Net Debt / Adj. EBITDA. Target band 2.0x–3.0x. Q1 26 ticked up due to working capital build for LEAP.</div>
+        <div class="chart-canvas-wrap"><canvas id="leverageChart"></canvas></div>
+      </div>
+    </div>
+
+    <h3 style="font-size:22px; font-weight:700; margin:32px 0 18px;">Quarterly snapshot</h3>
+    <table class="dataset">
+      <thead><tr><th>Period</th><th class="num">Revenue ($M)</th><th class="num">Adj. EBITDA ($M)</th><th class="num">Margin</th><th class="num">FCF ($M)</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>FY 2024</td><td class="num">5,237.2</td><td class="num">690.5</td><td class="num">13.2%</td><td class="num text-bear">(45.0)</td><td>Pre-IPO baseline</td></tr>
+        <tr><td>FY 2025</td><td class="num">6,062.5</td><td class="num">808.2</td><td class="num">13.3%</td><td class="num text-bull">209.0</td><td>+15.8% rev growth · FCF inflection</td></tr>
+        <tr><td>Q1 2025</td><td class="num">1,435.6</td><td class="num">198.2</td><td class="num">13.8%</td><td class="num">(64.0)</td><td>Seasonal Q1 cash-out</td></tr>
+        <tr><td>Q1 2026</td><td class="num">1,626.9</td><td class="num">203.2</td><td class="num text-bear">12.5%</td><td class="num">(133.7)</td><td>LEAP/CFM56 working capital + Phoenix fire</td></tr>
+        <tr style="background:rgba(0,212,255,0.04);"><td><strong>FY 2026E (mid)</strong></td><td class="num"><strong>6,388</strong></td><td class="num"><strong>890</strong></td><td class="num"><strong>13.9%</strong></td><td class="num"><strong>285</strong></td><td><strong>Raised guidance · Q1 26 print</strong></td></tr>
+        <tr><td>FY 2027E (Bernstein)</td><td class="num">~7,100</td><td class="num">1,018</td><td class="num">14.3%</td><td class="num">~400</td><td>LEAP/CFM56 cross breakeven</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box bull mt-md">
+      <strong>The IPO de-leveraging story.</strong> SARO went public October 2024 and used the $1.2B proceeds to retire its expensive 10% Senior Notes. Weighted-average interest rate dropped from 8.8% → 5.7%. Annualized interest savings &gt; $130M. Net leverage went from 3.1x → 2.4x by year-end 2025. This <em>alone</em> moves a meaningful amount of EBITDA to free cash flow.
+    </div>
+  </div>
+</section>
+
+<!-- ============== MOAT ============== -->
+<section id="moat">
+  <div class="container">
+    <div class="section-tag">Competitive Moat</div>
+    <h2 class="section-title">Four layers of moat. Each takes years and millions to replicate.</h2>
+    <p class="section-sub">SARO's moat isn't one big thing — it's four interlocking layers. Knock one out and the others still hold. That's why the company scores 13.5/16 in AlphaSense's quality framework.</p>
+
+    <div class="moat-container">
+      <div class="moat-ring r1"></div>
+      <div class="moat-ring r2"></div>
+      <div class="moat-ring r3"></div>
+      <div class="moat-core">SARO<br/>Core IP</div>
+      <div class="moat-label" style="top:-10px; left:50%; transform:translateX(-50%); color:var(--gold);">Regulatory</div>
+      <div class="moat-label" style="top:50%; left:-30px; transform:translateY(-50%); color:var(--accent);">OEM Licenses</div>
+      <div class="moat-label" style="top:50%; right:-30px; transform:translateY(-50%); color:var(--accent-3);">Capital / Scale</div>
+      <div class="moat-label" style="bottom:-10px; left:50%; transform:translateX(-50%); color:var(--accent-3);">Component Repair IP</div>
+    </div>
+
+    <div class="grid grid-2 mb-md">
+      <div class="card">
+        <div class="card-title text-gold">Layer 1: Regulatory</div>
+        <h4 style="font-size:18px; margin-bottom:10px;">Every facility needs FAA, EASA, CAAC, etc. certification</h4>
+        <p style="color:var(--text-dim); font-size:14px;">Each authority audits each facility separately, for each engine type, every few years. Building a compliant new facility from scratch takes 5+ years and millions in audits before you can even take a single engine.</p>
+      </div>
+      <div class="card">
+        <div class="card-title text-accent">Layer 2: OEM Licenses</div>
+        <h4 style="font-size:18px; margin-bottom:10px;">40+ active licenses · 100% historical renewal rate</h4>
+        <p style="color:var(--text-dim); font-size:14px;">OEMs grant authorizations sparingly because each one trains a competitor. Once you're in, you tend to stay in — the work is sticky on both sides. The LEAP CBSA is a 30-year contract.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Layer 3: Capital / Scale</div>
+        <h4 style="font-size:18px; margin-bottom:10px;">50+ facilities · 6M sq ft · 55 test cells</h4>
+        <p style="color:var(--text-dim); font-size:14px;">Engine test cells alone cost tens of millions each. Skilled technician workforce takes a decade+ to build. SARO has 8,000 employees with double-industry-average tenure.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Layer 4: Component Repair IP</div>
+        <h4 style="font-size:18px; margin-bottom:10px;">20,000+ proprietary repairs · FAA ODA / DER authority</h4>
+        <p style="color:var(--text-dim); font-size:14px;">SARO has FAA authority to design and approve its own repairs (Organization Designation Authorization). For LEAP alone they've industrialized 475+ repairs covering &gt;90% of available LEAP repairs.</p>
+      </div>
+    </div>
+
+    <h3 style="font-size:22px; font-weight:700; margin:32px 0 16px;">Quality Scorecard (AlphaSense, May 2026)</h3>
+    <div class="grid grid-4">
+      <div class="card center">
+        <div class="card-big text-accent">3.5<span style="font-size:16px; color:var(--text-muted);">/4</span></div>
+        <h5 style="font-size:14px;">Infrastructure Moat</h5>
+        <p style="font-size:12px; color:var(--text-muted);">Regulatory + OEM + scale</p>
+      </div>
+      <div class="card center">
+        <div class="card-big text-accent">3.5<span style="font-size:16px; color:var(--text-muted);">/4</span></div>
+        <h5 style="font-size:14px;">Recurring Revenue</h5>
+        <p style="font-size:12px; color:var(--text-muted);">77% under LTAs · non-discretionary</p>
+      </div>
+      <div class="card center">
+        <div class="card-big text-accent">3.0<span style="font-size:16px; color:var(--text-muted);">/4</span></div>
+        <h5 style="font-size:14px;">Operating Leverage</h5>
+        <p style="font-size:12px; color:var(--text-muted);">CRS scaling · LEAP not yet</p>
+      </div>
+      <div class="card center">
+        <div class="card-big text-accent">3.5<span style="font-size:16px; color:var(--text-muted);">/4</span></div>
+        <h5 style="font-size:14px;">Catalyst</h5>
+        <p style="font-size:12px; color:var(--text-muted);">M&A · buyback · LEAP inflection</p>
+      </div>
+    </div>
+    <div class="info-box gold mt-md">
+      <strong>Composite: 13.5 / 16 (84%) — High Quality, High Conviction.</strong> Despite this rating, the stock trades at a 30% discount to peers on 2027 EV/EBITDA. The "quality-to-valuation delta" is what makes this an asymmetric setup.
+    </div>
+  </div>
+</section>
+
+<!-- ============== FRENEMY ============== -->
+<section id="frenemy">
+  <div class="container">
+    <div class="section-tag">The OEM Relationship</div>
+    <h2 class="section-title">The "frenemy" dynamic — the most important risk to understand.</h2>
+    <p class="section-sub">Industry experts rate this risk an <strong>8 or 9 out of 10</strong>. SARO's biggest customers (engine OEMs) are also its biggest suppliers <em>and</em> its biggest competitors. Simultaneously.</p>
+
+    <div class="frenemy-diagram">
+      <div class="frenemy-side">
+        <h4 style="color:var(--accent);">SARO — Independent MRO</h4>
+        <ul>
+          <li>Pays <strong>license fees</strong> to OEMs</li>
+          <li>Buys <strong>spare parts</strong> from OEMs</li>
+          <li>Performs <strong>authorized service</strong> for OEMs</li>
+          <li>Wins <strong>direct airline contracts</strong> too</li>
+        </ul>
+      </div>
+      <div class="frenemy-arrow">⇄</div>
+      <div class="frenemy-side">
+        <h4 style="color:var(--gold);">OEMs (GE, P&W, RR, Safran, Honeywell)</h4>
+        <ul>
+          <li>Earn <strong>licensing revenue</strong> from SARO</li>
+          <li>Earn <strong>parts revenue</strong> from SARO</li>
+          <li>Sometimes <strong>compete</strong> with SARO directly</li>
+          <li>Control <strong>access to IP</strong> and pricing</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mb-md">
+      <div class="card">
+        <h4 style="font-size:18px; margin-bottom:10px;">Why OEMs <em>need</em> SARO</h4>
+        <p style="font-size:14px; color:var(--text-dim);">OEM-owned shops can't physically handle all the demand. SARO acts as a "release valve" — absorbing overflow. OEMs typically offload 10–20% of their volume to independents. Plus, OEMs collect lucrative licensing fees and mandatory parts sales.</p>
+      </div>
+      <div class="card">
+        <h4 style="font-size:18px; margin-bottom:10px;">Why this is dangerous</h4>
+        <p style="font-size:14px; color:var(--text-dim);">If an OEM decides to recapture market share, they can simply <strong>drop their internal cost of parts</strong> and outbid the independent. <strong>Honeywell did exactly this on APUs</strong> — slashed pricing, forcing independents to lose contracts they'd already paid licensing fees for.</p>
+      </div>
+    </div>
+
+    <div class="info-box bear">
+      <strong>The expert verdict.</strong> A former SARO VP rated OEM control "the single largest structural risk for independent service providers — 8 or 9 out of 10." OEMs control IP, parts pricing, and license terms. Independents must build robust contractual protections (guaranteed minimum volumes, pricing assurances) — but ultimately, the leverage favors the OEM. <em>Mitigant:</em> ~80% of SARO's airline business is direct, not via OEM offload — that's the structural protection.
+    </div>
+  </div>
+</section>
+
+<!-- ============== COMPETITIVE LANDSCAPE ============== -->
+<section id="competition">
+  <div class="container">
+    <div class="section-tag">Competitive Landscape</div>
+    <h2 class="section-title">Who SARO competes with — and why pure-play matters.</h2>
+    <p class="section-sub">SARO is the only large publicly-traded pure-play independent engine MRO. Every other peer has structural baggage SARO doesn't.</p>
+
+    <table class="dataset">
+      <thead><tr><th>Competitor</th><th>Type</th><th>Engine MRO?</th><th>Key Difference vs SARO</th></tr></thead>
+      <tbody>
+        <tr><td><strong>MTU Aero Engines</strong></td><td>OEM + MRO</td><td>Yes — large</td><td>Owns engine programs (V2500, GP7000); German listed</td></tr>
+        <tr><td><strong>ST Engineering</strong></td><td>Diversified MRO</td><td>One of many</td><td>Heavy airframe + cabin work; not pure-play engine</td></tr>
+        <tr><td><strong>AAR Corp</strong></td><td>Aviation services</td><td>Limited</td><td>Parts distribution + airframe heavy work focus</td></tr>
+        <tr><td><strong>Lufthansa Technik</strong></td><td>Airline-captive</td><td>Yes — major</td><td>Owned by Lufthansa Group; conflict-of-interest concerns</td></tr>
+        <tr><td><strong>Delta TechOps</strong></td><td>Airline-captive</td><td>Yes — competing for LEAP</td><td>Owned by Delta; aggressive 3rd-party work expansion</td></tr>
+        <tr><td><strong>VSE Aviation</strong></td><td>Niche</td><td>Accessory only</td><td>Smaller scale, accessory + parts focus</td></tr>
+        <tr><td><strong>HAECO</strong></td><td>Asia MRO</td><td>Yes</td><td>Asia-focused, smaller engine MRO scale</td></tr>
+        <tr><td><strong>OEMs themselves</strong> (GE, P&W, RR, Safran)</td><td>Vertically integrated</td><td>Yes — the giants</td><td>Capacity-constrained, longer turnaround times</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box mt-md">
+      <strong>Why airlines often prefer SARO over OEM shops.</strong> Independents like SARO offer (1) <strong>better turnaround time</strong> — airlines lose money every day a plane is grounded; (2) <strong>geographic proximity</strong>; (3) <strong>cross-platform bundling</strong>; and (4) <strong>cost-effective</strong> Used Serviceable Material (USM) options instead of expensive new OEM parts. OEM shops are slower, more expensive, and less flexible.
+    </div>
+  </div>
+</section>
+
+<!-- ============== BULL VS BEAR ============== -->
+<section id="bullbear">
+  <div class="container">
+    <div class="section-tag">The Debate</div>
+    <h2 class="section-title">Bull vs Bear: the L/S debate framed simply.</h2>
+    <p class="section-sub">Both sides have legitimate points. Bulls win on the structural setup; bears win on the next 12 months. Where you stand on the time horizon determines your trade.</p>
+
+    <div class="bullbear">
+      <div class="bb-side bull">
+        <h3>🐂 The Bull Case</h3>
+        <div class="bb-point">
+          <h5>1. The LEAP license is a 30-year monopoly</h5>
+          <p>Only independent in the Americas. $60B lifetime revenue if SARO captures 10% of LEAP MRO market.</p>
+          <span class="metric">$60B · 30 years</span>
+        </div>
+        <div class="bb-point">
+          <h5>2. Multi-year aftermarket supercycle</h5>
+          <p>5,200 fewer aircraft delivered since 2018 = older fleet running harder. LEAP durability issues mean engines come back to the shop more often than baseline modeled.</p>
+          <span class="metric">5,200 missing planes</span>
+        </div>
+        <div class="bb-point">
+          <h5>3. CRS in-sourcing flywheel</h5>
+          <p>Internal CRS sales 10% today → 30% by 2030. Each percentage point shifts profit from outside vendors to SARO.</p>
+          <span class="metric">29% segment EBITDA margin</span>
+        </div>
+        <div class="bb-point">
+          <h5>4. FCF inflection in motion</h5>
+          <p>From $(45)M FY24 → $209M FY25 → guided $270–300M FY26. Targeting 80–100% FCF/NI conversion.</p>
+          <span class="metric">75% conversion → 100% target</span>
+        </div>
+        <div class="bb-point">
+          <h5>5. Trades at a discount to peers</h5>
+          <p>30% discount on 2027 EV/EBITDA, 22% discount on 2027 FCF yield. PE-overhang resolution = re-rate catalyst.</p>
+          <span class="metric">12.4x vs peers ~17x EBITDA</span>
+        </div>
+        <div class="bb-point">
+          <h5>6. Capital return active</h5>
+          <p>$450M buyback authorized December 2025. ~$60M deployed in Q1 alone. Buys against PE supply.</p>
+          <span class="metric">$450M authorization</span>
+        </div>
+      </div>
+
+      <div class="bb-side bear">
+        <h3>🐻 The Bear Case</h3>
+        <div class="bb-point">
+          <h5>1. Frenemy with OEMs (8–9/10 risk)</h5>
+          <p>OEMs control IP, pricing, and license access. Honeywell precedent: drove independent APU prices down. Could happen on LEAP.</p>
+          <span class="metric">36% rev from 4 OEMs</span>
+        </div>
+        <div class="bb-point">
+          <h5>2. LEAP near-zero margin until 2028</h5>
+          <p>90 bps drag on 2026 enterprise margins. Profitability inflection projected late 2028 / early 2029. Long wait.</p>
+          <span class="metric">~0% margin through 2028</span>
+        </div>
+        <div class="bb-point">
+          <h5>3. Carlyle/GIC overhang</h5>
+          <p>Still ~40.7% combined ownership. Sold 50M shares at $31 in Jan 2026. More secondaries likely. Carlyle still controls 8/9 board seats.</p>
+          <span class="metric">~40.7% PE-owned</span>
+        </div>
+        <div class="bb-point">
+          <h5>4. Supply chain still broken</h5>
+          <p>On-time delivery fell to ~60% in summer 2025 vs historical 90%+ benchmark. Management doesn't expect full recovery for 12+ months.</p>
+          <span class="metric">~60% OTD vs 90% target</span>
+        </div>
+        <div class="bb-point">
+          <h5>5. Operational stumbles</h5>
+          <p>Phoenix CRS fire forced 1-month shutdown (Dec 25–Jan 26). US gov shutdown delayed military inductions in Q1 26. Q1 FCF was $(134)M.</p>
+          <span class="metric">$(134)M Q1 FCF</span>
+        </div>
+        <div class="bb-point">
+          <h5>6. Macro / fuel risk</h5>
+          <p>If jet fuel stays high, airlines defer non-critical maintenance. Older planes get parked. Bernstein flagged this risk explicitly.</p>
+          <span class="metric">Fuel sensitivity</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== VALUATION ============== -->
+<section id="valuation">
+  <div class="container">
+    <div class="section-tag">Valuation</div>
+    <h2 class="section-title">What is SARO actually worth?</h2>
+    <p class="section-sub">Six brokers, six methodologies, $34–$40 price targets. Median upside ~37% from ~$26 spot.</p>
+
+    <div class="grid grid-2 mb-md">
+      <div class="chart-container">
+        <div class="chart-title">Analyst Price Targets</div>
+        <div class="chart-sub">As of May 2026 — six major brokers</div>
+        <div class="chart-canvas-wrap"><canvas id="ptChart"></canvas></div>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">Peer Multiples — 2026E EV/EBITDA</div>
+        <div class="chart-sub">SARO trades at a discount despite higher growth and FCF conversion</div>
+        <div class="chart-canvas-wrap"><canvas id="peerChart"></canvas></div>
+      </div>
+    </div>
+
+    <h3 style="font-size:22px; font-weight:700; margin:32px 0 16px;">Analyst targets, side by side</h3>
+    <table class="dataset">
+      <thead><tr><th>Broker</th><th>Rating</th><th class="num">PT</th><th class="num">Implied Upside</th><th>Methodology</th></tr></thead>
+      <tbody>
+        <tr><td>Susquehanna</td><td><span class="tag-pill tag-buy">Positive</span></td><td class="num">$40.00</td><td class="num text-bull">+54%</td><td>Blended 50/50: 29x P/E + 17x EV/EBITDA</td></tr>
+        <tr><td>Bernstein</td><td><span class="tag-pill tag-buy">Outperform</span></td><td class="num">$39.00</td><td class="num text-bull">+50%</td><td>16x terminal EV/EBITDA, 4-yr forward, discounted</td></tr>
+        <tr><td>CIBC</td><td><span class="tag-pill tag-buy">Outperform</span></td><td class="num">$38.00</td><td class="num text-bull">+46%</td><td>14x EV/EBITDA on 2027E</td></tr>
+        <tr><td>Jefferies</td><td><span class="tag-pill tag-buy">Buy</span></td><td class="num">$38.00 (SOTP)</td><td class="num text-bull">+46%</td><td>Sum-of-the-parts: NPV LEAP + 14x ES + CRS</td></tr>
+        <tr><td>BTIG</td><td><span class="tag-pill tag-buy">Buy</span></td><td class="num">$35.00</td><td class="num text-bull">+35%</td><td>15x 2026E EBITDA (2-turn discount to peers)</td></tr>
+        <tr><td>RBC</td><td><span class="tag-pill tag-buy">Outperform</span></td><td class="num">$34.00</td><td class="num text-bull">+31%</td><td>12x 2028E adj. EBITDA</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="font-size:22px; font-weight:700; margin:32px 0 16px;">Peer comparison — SARO trades at a meaningful discount</h3>
+    <table class="dataset">
+      <thead><tr><th>Company</th><th>Ticker</th><th class="num">2026E P/E</th><th class="num">2026E EV/EBITDA</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr style="background:rgba(0,212,255,0.06);"><td><strong>StandardAero</strong></td><td><strong>SARO</strong></td><td class="num"><strong>21.2x</strong></td><td class="num"><strong>12.4x</strong></td><td><strong>Pure-play engine MRO</strong></td></tr>
+        <tr><td>MTU Aero Engines</td><td>MTX-DE</td><td class="num">18.7x</td><td class="num">11.4x</td><td>OEM + MRO, German</td></tr>
+        <tr><td>Safran SA</td><td>SAF-FR</td><td class="num">31.1x</td><td class="num">17.0x</td><td>OEM (LEAP partner via CFM)</td></tr>
+        <tr><td>RTX Corp</td><td>RTX</td><td class="num">28.7x</td><td class="num">19.6x</td><td>P&W parent + defense</td></tr>
+        <tr><td>Rolls-Royce</td><td>RR-GB</td><td class="num">35.7x</td><td class="num">22.2x</td><td>Engine OEM, widebody-heavy</td></tr>
+        <tr><td>GE Aerospace</td><td>GE</td><td class="num">N/A</td><td class="num">29.1x</td><td>Largest engine OEM</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box gold mt-md">
+      <strong>The valuation gap explained.</strong> SARO trades at 12.4x 2026E EBITDA vs. ~17x for the core aftermarket peer group (excluding PMA-focused names). The 30% discount on 2027 EV/EBITDA exists because: (1) the market is waiting for proven LEAP volume execution, and (2) PE technical overhang. <em>Both are dateable</em> — LEAP profitability in 2028, sponsor sell-down within 12–24 months. That's why analysts call it a "high-quality, low-valuation" setup.
+    </div>
+  </div>
+</section>
+
+<!-- ============== CAPITAL STRUCTURE ============== -->
+<section id="capital">
+  <div class="container">
+    <div class="section-tag">Capital Structure</div>
+    <h2 class="section-title">Balance sheet & capital allocation playbook.</h2>
+    <p class="section-sub">Post-IPO transformation in numbers. Plus the five buckets management uses to deploy cash.</p>
+
+    <div class="grid grid-2 mb-md">
+      <div class="chart-container">
+        <div class="chart-title">Debt Profile (Q1 2026)</div>
+        <div class="chart-sub">$2.99B total facility, $2.24B drawn</div>
+        <div class="chart-canvas-wrap"><canvas id="debtChart"></canvas></div>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">Ownership Structure (post Jan 2026 secondary)</div>
+        <div class="chart-sub">Carlyle + GIC = ~40.7% combined; controls 8/9 board seats until <25%</div>
+        <div class="chart-canvas-wrap"><canvas id="ownChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid grid-3 mb-md">
+      <div class="card center">
+        <div class="card-title">WACI</div>
+        <div class="card-big text-bull">5.7%</div>
+        <p style="font-size:13px; color:var(--text-dim);">down from <strong>8.8%</strong> pre-IPO. Saved &gt;$130M annualized interest.</p>
+      </div>
+      <div class="card center">
+        <div class="card-title">Term Loan B</div>
+        <div class="card-big">$2.25B</div>
+        <p style="font-size:13px; color:var(--text-dim);">SOFR + 2.25%, matures Oct 2031, with 25 bps step-down at &lt;3.0x leverage.</p>
+      </div>
+      <div class="card center">
+        <div class="card-title">Revolver Available</div>
+        <div class="card-big text-bull">$736M</div>
+        <p style="font-size:13px; color:var(--text-dim);">Of $750M facility (matures Oct 2029). Substantial dry powder.</p>
+      </div>
+    </div>
+
+    <h3 style="font-size:22px; font-weight:700; margin:32px 0 16px;">Capital allocation — the 5 buckets</h3>
+    <div class="allocation-grid">
+      <div class="alloc-bucket">
+        <div class="icon">🏗️</div>
+        <h5>Organic Capacity</h5>
+        <p>San Antonio, DFW, Winnipeg, Augusta expansions</p>
+      </div>
+      <div class="alloc-bucket">
+        <div class="icon">🔧</div>
+        <h5>New Platform Tooling</h5>
+        <p>LEAP industrialization, future engine programs</p>
+      </div>
+      <div class="alloc-bucket">
+        <div class="icon">📜</div>
+        <h5>License Expansion</h5>
+        <p>New OEM authorizations, geographic licenses</p>
+      </div>
+      <div class="alloc-bucket">
+        <div class="icon">🎯</div>
+        <h5>CRS-Focused M&A</h5>
+        <p>Bolt-on acquisitions of IP-rich CRS targets</p>
+      </div>
+      <div class="alloc-bucket">
+        <div class="icon">💸</div>
+        <h5>Share Buybacks</h5>
+        <p>$450M authorization · ~$60M done in Q1 26</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== M&A TIMELINE ============== -->
+<section id="ma">
+  <div class="container">
+    <div class="section-tag">M&A History</div>
+    <h2 class="section-title">11 acquisitions since 2017. The bolt-on playbook.</h2>
+    <p class="section-sub">Average deal size &lt;$200M, average multiple ~1.1x sales. Management routinely cuts effective acquisition multiples in half through synergy realization.</p>
+
+    <div class="timeline">
+      <div class="tl-item future">
+        <div class="tl-date">May 2026</div>
+        <div class="tl-title">Unified Turbines — undisclosed</div>
+        <div class="tl-desc">Hot section component repair for PT6A and PW100 turboprop engines. Strengthens CRS segment for the turboprop platforms.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">August 2024</div>
+        <div class="tl-title">Aero Turbine Inc. — $141M (1.5x sales)</div>
+        <div class="tl-desc">Military & international Component Repair Services. Added ~$80M annual revenue and $25M EBITDA to the CRS segment immediately.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2023</div>
+        <div class="tl-title">WesternJet Aviation — $33M (0.9x sales)</div>
+        <div class="tl-desc">Business Aviation expansion on the US West Coast. Geographic fill-in.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2022</div>
+        <div class="tl-title">EB Airfoils — $20M (1.7x sales)</div>
+        <div class="tl-desc">Cold section airfoil repair capabilities. Expanded CRS proprietary process catalog.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2021</div>
+        <div class="tl-title">Signature Aviation ERO — $226M (0.4x sales)</div>
+        <div class="tl-desc">High-growth Business Aviation platforms. Integrated into BizAv segment.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2021</div>
+        <div class="tl-title">PTS Aviation — $13M (0.8x sales)</div>
+        <div class="tl-desc">CFM56 asset management capabilities — feeder for the legacy CFM56 platform business.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2017</div>
+        <div class="tl-title">Vector Aerospace — $600M (transformational)</div>
+        <div class="tl-desc">The big one. Added turboprop and helicopter platforms; expanded global footprint into Europe and Asia. Defined the modern SARO.</div>
+      </div>
+    </div>
+
+    <div class="info-box gold mt-md">
+      <strong>The forward M&A playbook (per BTIG).</strong> Pipeline focused on three areas: <strong>thermal coatings</strong>, <strong>unique metallic processes</strong>, and <strong>cold section composite repairs</strong>. CIBC models that once SARO hits 2.5x leverage, future M&A will likely be done at ~12x EBITDA multiples — well above the historical 1.1x sales / 8–11x EV/EBITDA range. Quality > quantity from here.
+    </div>
+  </div>
+</section>
+
+<!-- ============== RISKS ============== -->
+<section id="risks">
+  <div class="container">
+    <div class="section-tag">Risk Map</div>
+    <h2 class="section-title">What can break the thesis?</h2>
+    <p class="section-sub">Color = severity. Top-row risks are the ones that would actually move the stock 20%+. Manage the top row, don't worry about the bottom row.</p>
+
+    <div class="risk-matrix">
+      <div class="risk-card high">
+        <span class="level">HIGH</span>
+        <h4>OEM "frenemy" margin squeeze</h4>
+        <p>Experts rate 8–9/10. OEMs control IP and parts pricing; could undercut SARO on critical platforms. Honeywell APU precedent.</p>
+      </div>
+      <div class="risk-card high">
+        <span class="level">HIGH</span>
+        <h4>LEAP volume miss</h4>
+        <p>If LEAP shop visits don't ramp as projected, the entire thesis sags. Already operating at ~0% margin until 2028.</p>
+      </div>
+      <div class="risk-card high">
+        <span class="level">HIGH</span>
+        <h4>OEM license loss</h4>
+        <p>The most catastrophic single event. Loss of CFM (LEAP/CFM56) or Rolls-Royce license would gut the moat.</p>
+      </div>
+      <div class="risk-card med">
+        <span class="level">MED</span>
+        <h4>Carlyle/GIC sell-down overhang</h4>
+        <p>~40.7% still PE-owned. Future secondaries cap multiple expansion. Buyback partly mitigates.</p>
+      </div>
+      <div class="risk-card med">
+        <span class="level">MED</span>
+        <h4>Airline cyclical downturn</h4>
+        <p>Sustained jet fuel &gt;2x current levels could push airlines to defer maintenance. Bernstein-flagged.</p>
+      </div>
+      <div class="risk-card med">
+        <span class="level">MED</span>
+        <h4>Supply chain capacity drag</h4>
+        <p>OTD at ~60% vs 90% historical. 12+ months to recover. Caps facility throughput → caps revenue.</p>
+      </div>
+      <div class="risk-card med">
+        <span class="level">MED</span>
+        <h4>US Defense budget timing</h4>
+        <p>Continuing Resolutions or shutdowns delay military inductions, weighing on high-margin CRS revenue.</p>
+      </div>
+      <div class="risk-card med">
+        <span class="level">MED</span>
+        <h4>Skilled labor shortages</h4>
+        <p>Industry lost thousands of years of technician experience post-COVID. SARO mitigates via SARO University, but limits expansion pace.</p>
+      </div>
+      <div class="risk-card low">
+        <span class="level">LOW</span>
+        <h4>Tariff / trade disruption</h4>
+        <p>Cross-border parts flow could be disrupted. Hard to fully pass through. Manageable but worth watching.</p>
+      </div>
+    </div>
+
+    <div class="info-box bear mt-md">
+      <strong>The single biggest risk per AlphaSense Quality Assessment:</strong> "Supply chain disruption and reliance on a highly concentrated OEM ecosystem. Severe shortages of life-limited parts or long-lead materials could stifle shop throughput, while any deterioration in OEM relationships could jeopardize the licenses that form the foundation of StandardAero's competitive moat."
+    </div>
+  </div>
+</section>
+
+<!-- ============== CATALYSTS ============== -->
+<section id="catalysts">
+  <div class="container">
+    <div class="section-tag">Catalyst Calendar</div>
+    <h2 class="section-title">What to watch — 2026 and beyond.</h2>
+    <p class="section-sub">Dateable events that could re-rate the stock. Top section = within 12 months. Bottom = 2027+.</p>
+
+    <div class="timeline">
+      <div class="tl-item future">
+        <div class="tl-date">Q2 2026 — IMMINENT</div>
+        <div class="tl-title">Q2 2026 earnings (Aug 2026)</div>
+        <div class="tl-desc">Phoenix fire impact rolls off. Watch CRS margin recovery and LEAP induction count.</div>
+      </div>
+      <div class="tl-item future">
+        <div class="tl-date">2H 2026</div>
+        <div class="tl-title">Winnipeg expansion completion</div>
+        <div class="tl-desc">+40% CF34 / CFM56 capacity comes online. Revenue capacity expansion is dateable.</div>
+      </div>
+      <div class="tl-item future">
+        <div class="tl-date">2H 2026</div>
+        <div class="tl-title">Continued Carlyle/GIC sell-down</div>
+        <div class="tl-desc">Each secondary distributes shares to public investors and reduces overhang. Stock typically dips on offering, recovers thereafter.</div>
+      </div>
+      <div class="tl-item future">
+        <div class="tl-date">November 2026</div>
+        <div class="tl-title">US Midterm elections</div>
+        <div class="tl-desc">Determines defense budget appropriations timing. CR risk if Democrats take a chamber.</div>
+      </div>
+      <div class="tl-item future">
+        <div class="tl-date">2H 2026 / 2027</div>
+        <div class="tl-title">LEAP & CFM56 cross-breakeven</div>
+        <div class="tl-desc">Bernstein expects both new programs to cross breakeven during 2026. Watch quarterly Engine Services margin.</div>
+      </div>
+      <div class="tl-item future">
+        <div class="tl-date">2027</div>
+        <div class="tl-title">Net leverage falls below 2.0x</div>
+        <div class="tl-desc">Jefferies forecast. Unlocks aggressive capital return + larger M&A.</div>
+      </div>
+      <div class="tl-item future">
+        <div class="tl-date">2028</div>
+        <div class="tl-title">LEAP profitability inflection</div>
+        <div class="tl-desc">The big one. LEAP margins expected to start tracking mature engine business margins (~14%+).</div>
+      </div>
+      <div class="tl-item future">
+        <div class="tl-date">2030</div>
+        <div class="tl-title">$1B annual LEAP revenue target</div>
+        <div class="tl-desc">Bernstein and management trajectory point to this milestone.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== MANAGEMENT ============== -->
+<section id="people">
+  <div class="container">
+    <div class="section-tag">Leadership</div>
+    <h2 class="section-title">Who runs the place.</h2>
+    <p class="section-sub">Aerospace industry veterans. CEO Russell Ford has run the show since 2013 and architected the M&A strategy.</p>
+
+    <div class="people-grid">
+      <div class="person-card">
+        <div class="person-avatar">RF</div>
+        <div class="person-name">Russell Ford</div>
+        <div class="person-role">Chief Executive Officer</div>
+        <div class="person-bio">CEO since 2013. 30+ years in aerospace. Architect of the modern SARO — drove the Vector Aerospace deal (2017) and 11 subsequent acquisitions.</div>
+      </div>
+      <div class="person-card">
+        <div class="person-avatar">DS</div>
+        <div class="person-name">Daniel Satterfield</div>
+        <div class="person-role">Chief Financial Officer</div>
+        <div class="person-bio">Joined as CFO in 2023. Previously CFO of Honeywell Aerospace. Deep aerospace finance background.</div>
+      </div>
+      <div class="person-card">
+        <div class="person-avatar">KE</div>
+        <div class="person-name">Kimberly Ernzen</div>
+        <div class="person-role">Chief Operating Officer</div>
+        <div class="person-bio">Joined May 2024 from Raytheon, where she ran Naval Power. 30-year career running aerospace ops.</div>
+      </div>
+      <div class="person-card">
+        <div class="person-avatar">GS</div>
+        <div class="person-name">Giovanni Spitale</div>
+        <div class="person-role">President, Business Aviation</div>
+        <div class="person-bio">Appointed March 2026, succeeding Anthony Brancato. Leads the high-growth BizAv segment (+20% YoY Q1 26).</div>
+      </div>
+    </div>
+
+    <div class="info-box mt-md">
+      <strong>Governance flag.</strong> Carlyle Group still has the right to designate <strong>8 of 9 board directors</strong> until its stake falls below 25% (currently ~40.7%). SARO is a "controlled company" under NYSE rules. This isn't a traditional public-company governance setup — it's a PE-controlled public co.
+    </div>
+  </div>
+</section>
+
+<!-- ============== LIVE TRADINGVIEW ============== -->
+<section id="chart">
+  <div class="container">
+    <div class="section-tag">Live Market Data</div>
+    <h2 class="section-title">SARO — live price chart.</h2>
+    <p class="section-sub">Powered by TradingView. Watch sentiment in real time.</p>
+
+    <div class="tv-wrapper">
+      <div id="tradingview-widget" style="height:100%; width:100%;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<footer>
+  <div class="container">
+    <div class="grid grid-3 mb-md">
+      <div>
+        <div class="nav-brand" style="margin-bottom:14px;">
+          <div class="logo">SA</div>
+          <div>
+            <div>StandardAero Research</div>
+            <div class="ticker">First Principles Dashboard</div>
+          </div>
+        </div>
+        <p>Built from primary research in 10+ broker reports, AlphaSense AI deep-dives, and StandardAero filings (10-K, 10-Q, earnings presentations).</p>
+      </div>
+      <div>
+        <h4 style="font-size:14px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:14px;">Sources</h4>
+        <p>• Morgan Stanley · Bernstein · Jefferies · BTIG · CIBC · RBC · Susquehanna · Stephens</p>
+        <p>• AlphaSense Generative Search (May 2026)</p>
+        <p>• StandardAero 10-K, Q1 2026 10-Q, Q1 2026 earnings deck</p>
+      </div>
+      <div>
+        <h4 style="font-size:14px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-bottom:14px;">Disclaimer</h4>
+        <p>For research and educational use only. Not investment advice. All figures based on data available May 2026. Verify against original filings before acting.</p>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--border); padding-top:20px; text-align:center;">
+      <p style="color:var(--text-muted); font-size:12px;">© 2026 SARO Research Dashboard · Single-page interactive equity research</p>
+    </div>
+  </div>
+</footer>
+
+<!-- TradingView -->
+<script src="https://s3.tradingview.com/tv.js"></script>
+
+<script>
+/* ============================================
+   Counter animations (IntersectionObserver)
+   ============================================ */
+const counters = document.querySelectorAll('.counter');
+const counterObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const el = entry.target;
+      const target = parseFloat(el.dataset.value);
+      const decimals = parseInt(el.dataset.decimals || '0');
+      const duration = 1600;
+      const start = performance.now();
+      function tick(now) {
+        const t = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const v = target * eased;
+        el.textContent = v.toFixed(decimals);
+        if (t < 1) requestAnimationFrame(tick);
+        else el.textContent = target.toFixed(decimals);
+      }
+      requestAnimationFrame(tick);
+      counterObserver.unobserve(el);
+    }
+  });
+}, { threshold: 0.4 });
+counters.forEach(c => counterObserver.observe(c));
+
+/* ============================================
+   Chart.js shared config
+   ============================================ */
+Chart.defaults.color = '#aab4c5';
+Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+Chart.defaults.borderColor = '#2a3552';
+const chartGrid = { color: 'rgba(42, 53, 82, 0.5)', drawTicks: false };
+const chartTicks = { color: '#6b7896', font: { size: 11, weight: '500' } };
+
+/* ============================================
+   1. LEAP Inductions Ramp
+   ============================================ */
+new Chart(document.getElementById('leapRamp'), {
+  type: 'bar',
+  data: {
+    labels: ['2024A', '2025A', '2026E', '2027E', '2028E', '2030E'],
+    datasets: [{
+      label: 'LEAP shop visits',
+      data: [10, 60, 120, 220, 340, 600],
+      backgroundColor: ctx => {
+        const i = ctx.dataIndex;
+        return i < 2 ? '#00d4ff' : i < 4 ? '#fbbf24' : '#a78bfa';
+      },
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => `${c.parsed.y} engine inductions` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: chartTicks },
+      y: { grid: chartGrid, ticks: { ...chartTicks, callback: v => v + ' engines' } }
+    }
+  }
+});
+
+/* ============================================
+   2. Revenue & EBITDA chart
+   ============================================ */
+new Chart(document.getElementById('revEbitda'), {
+  type: 'bar',
+  data: {
+    labels: ['FY22A', 'FY23A', 'FY24A', 'FY25A', 'FY26E', 'FY27E'],
+    datasets: [
+      {
+        type: 'bar',
+        label: 'Revenue ($M)',
+        data: [4150, 4585, 5237, 6063, 6388, 7100],
+        backgroundColor: 'rgba(0, 212, 255, 0.7)',
+        borderRadius: 6,
+        yAxisID: 'y',
+      },
+      {
+        type: 'line',
+        label: 'EBITDA Margin',
+        data: [11.8, 12.5, 13.2, 13.3, 13.9, 14.3],
+        borderColor: '#fbbf24',
+        backgroundColor: '#fbbf24',
+        tension: 0.35,
+        yAxisID: 'y2',
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        borderWidth: 3,
+      }
+    ]
+  },
+  options: {
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'top', labels: { boxWidth: 14 } } },
+    scales: {
+      x: { grid: { display: false }, ticks: chartTicks },
+      y: { position: 'left', grid: chartGrid, ticks: { ...chartTicks, callback: v => '$' + (v/1000).toFixed(1) + 'B' } },
+      y2: { position: 'right', grid: { display: false }, ticks: { ...chartTicks, callback: v => v + '%' }, min: 10, max: 16 }
+    }
+  }
+});
+
+/* ============================================
+   3. Quarterly EBITDA
+   ============================================ */
+new Chart(document.getElementById('quarterlyEbitda'), {
+  type: 'bar',
+  data: {
+    labels: ['Q1 25', 'Q2 25', 'Q3 25', 'Q4 25', 'Q1 26', 'Q2 26E', 'Q3 26E', 'Q4 26E', 'Q1 27E', 'Q2 27E', 'Q3 27E', 'Q4 27E'],
+    datasets: [{
+      label: 'Adj. EBITDA ($M)',
+      data: [198.2, 204.6, 195.6, 209.8, 203.2, 223.8, 221.8, 241.5, 235, 258, 252, 273],
+      backgroundColor: ctx => {
+        const i = ctx.dataIndex;
+        return i < 4 ? '#00d4ff' : i < 8 ? '#fbbf24' : '#a78bfa';
+      },
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { ...chartTicks, font: { size: 10 } } },
+      y: { grid: chartGrid, ticks: { ...chartTicks, callback: v => '$' + v + 'M' } }
+    }
+  }
+});
+
+/* ============================================
+   4. FCF chart
+   ============================================ */
+new Chart(document.getElementById('fcfChart'), {
+  type: 'bar',
+  data: {
+    labels: ['FY24A', 'Q1 25', 'FY25A', 'Q1 26', 'FY26E (mid)', 'FY27E', 'FY28E (RBC)'],
+    datasets: [{
+      label: 'Free Cash Flow ($M)',
+      data: [-45, -64, 209, -134, 285, 380, 405],
+      backgroundColor: ctx => ctx.parsed.y < 0 ? 'rgba(239, 68, 68, 0.7)' : 'rgba(16, 185, 129, 0.7)',
+      borderColor: ctx => ctx.parsed.y < 0 ? '#ef4444' : '#10b981',
+      borderWidth: 1,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: chartTicks },
+      y: { grid: chartGrid, ticks: { ...chartTicks, callback: v => '$' + v + 'M' } }
+    }
+  }
+});
+
+/* ============================================
+   5. Leverage chart
+   ============================================ */
+new Chart(document.getElementById('leverageChart'), {
+  type: 'line',
+  data: {
+    labels: ['Pre-IPO', 'IPO Oct 24', 'Q1 25', 'Q2 25', 'Q3 25', 'Q4 25', 'Q1 26', 'YE 26E', 'YE 27E'],
+    datasets: [
+      {
+        label: 'Net Leverage',
+        data: [4.2, 3.5, 3.1, 2.9, 2.7, 2.4, 2.6, 2.0, 1.6],
+        borderColor: '#00d4ff',
+        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 5,
+        pointHoverRadius: 8,
+        pointBackgroundColor: '#00d4ff',
+        borderWidth: 3,
+      },
+      {
+        label: 'Target ceiling (3.0x)',
+        data: Array(9).fill(3.0),
+        borderColor: 'rgba(239, 68, 68, 0.5)',
+        borderDash: [6, 6],
+        borderWidth: 2,
+        fill: false,
+        pointRadius: 0,
+      },
+      {
+        label: 'Target floor (2.0x)',
+        data: Array(9).fill(2.0),
+        borderColor: 'rgba(16, 185, 129, 0.5)',
+        borderDash: [6, 6],
+        borderWidth: 2,
+        fill: false,
+        pointRadius: 0,
+      }
+    ]
+  },
+  options: {
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'top', labels: { boxWidth: 14, font:{size:11} } } },
+    scales: {
+      x: { grid: { display: false }, ticks: chartTicks },
+      y: { grid: chartGrid, ticks: { ...chartTicks, callback: v => v + 'x' }, suggestedMin: 1.0, suggestedMax: 4.5 }
+    }
+  }
+});
+
+/* ============================================
+   6. Price Targets
+   ============================================ */
+new Chart(document.getElementById('ptChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RBC', 'Jefferies', 'BTIG', 'CIBC', 'Bernstein', 'Susquehanna'],
+    datasets: [{
+      label: 'Price Target',
+      data: [34, 34, 35, 38, 39, 40],
+      backgroundColor: 'rgba(0, 212, 255, 0.7)',
+      borderRadius: 6,
+    },
+    {
+      label: 'Spot (~$26)',
+      data: [26, 26, 26, 26, 26, 26],
+      backgroundColor: 'rgba(107, 120, 150, 0.4)',
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 14 } },
+      tooltip: { callbacks: { label: c => '$' + c.parsed.x + (c.dataset.label.includes('Spot') ? '' : ' PT') } }
+    },
+    scales: {
+      x: { grid: chartGrid, ticks: { ...chartTicks, callback: v => '$' + v }, suggestedMin: 0, suggestedMax: 45 },
+      y: { grid: { display: false }, ticks: chartTicks, stacked: false }
+    }
+  }
+});
+
+/* ============================================
+   7. Peer Multiples
+   ============================================ */
+new Chart(document.getElementById('peerChart'), {
+  type: 'bar',
+  data: {
+    labels: ['SARO', 'MTU', 'Safran', 'RTX', 'Rolls-Royce', 'GE Aero'],
+    datasets: [{
+      label: '2026E EV/EBITDA',
+      data: [12.4, 11.4, 17.0, 19.6, 22.2, 29.1],
+      backgroundColor: ctx => ctx.dataIndex === 0 ? '#00d4ff' : 'rgba(170, 180, 197, 0.5)',
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => c.parsed.y + 'x' } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: chartTicks },
+      y: { grid: chartGrid, ticks: { ...chartTicks, callback: v => v + 'x' } }
+    }
+  }
+});
+
+/* ============================================
+   8. Debt structure donut
+   ============================================ */
+new Chart(document.getElementById('debtChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Term Loan B (drawn)', 'Revolver Drawn', 'Revolver Available', 'Finance Leases'],
+    datasets: [{
+      data: [2241, 14, 736, 18],
+      backgroundColor: ['#00d4ff', '#fbbf24', 'rgba(170, 180, 197, 0.3)', '#a78bfa'],
+      borderColor: '#131a2c',
+      borderWidth: 3,
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { label: c => c.label + ': $' + c.parsed + 'M' } }
+    }
+  }
+});
+
+/* ============================================
+   9. Ownership pie
+   ============================================ */
+new Chart(document.getElementById('ownChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Carlyle Group', 'GIC (Singapore)', 'Public Float', 'Insiders / Other'],
+    datasets: [{
+      data: [27, 13.7, 56, 3.3],
+      backgroundColor: ['#ef4444', '#fbbf24', '#00d4ff', '#a78bfa'],
+      borderColor: '#131a2c',
+      borderWidth: 3,
+    }]
+  },
+  options: {
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed + '%' } }
+    }
+  }
+});
+
+/* ============================================
+   10. Global Map (Leaflet)
+   ============================================ */
+const map = L.map('globalMap', { scrollWheelZoom: false, worldCopyJump: true }).setView([35, -30], 2);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '© OpenStreetMap contributors, © CARTO',
+  maxZoom: 18,
+}).addTo(map);
+
+const facilities = [
+  // Centers of Excellence (gold)
+  { lat: 29.4241, lon: -98.4936, name: 'San Antonio, TX', type: 'gold', desc: '<strong>LEAP Center of Excellence</strong> — 810,000 sq ft. The flagship LEAP industrialization site. First PRSV delivered Feb 2026.' },
+  { lat: 32.8998, lon: -97.0403, name: 'Dallas/Fort Worth, TX', type: 'gold', desc: '<strong>CFM56 Center of Excellence</strong> — Doubled CFM56 capacity. Only independent MRO adding meaningful CFM56 capacity globally.' },
+  { lat: 49.8951, lon: -97.1384, name: 'Winnipeg, Canada', type: 'gold', desc: '<strong>Heritage Site (1911)</strong> — Original Standard Machine Works. 70k sq ft expansion in flight (CF34/CFM56). +40% capacity by late 2026.' },
+  { lat: 33.4734, lon: -82.0105, name: 'Augusta, GA', type: 'green', desc: '<strong>Business Aviation + APU Hub</strong> — 80,500 sq ft expansion done. HTF7000 throughput. Primary GTCP36 APU service center.' },
+
+  // Component Repair (purple)
+  { lat: 33.4484, lon: -112.0740, name: 'Phoenix, AZ', type: 'purple', desc: '<strong>Component Repair Services</strong> — Fire in Dec 2025 forced 1-month shutdown; resumed Jan 2026. Returning to capacity.' },
+  { lat: 35.7565, lon: -83.9788, name: 'Maryville, TN', type: 'purple', desc: '<strong>Component Repair Services</strong> — Specialized engine component repair operations.' },
+  { lat: 39.1031, lon: -84.5120, name: 'Cincinnati, OH', type: 'purple', desc: '<strong>Component Repair Services</strong> — Engine component overhaul.' },
+
+  // Engine Services (blue)
+  { lat: 32.5251, lon: -94.7474, name: 'Tilton, NH', type: 'blue', desc: '<strong>Engine Services</strong> — Various engine MRO work.' },
+  { lat: 39.7817, lon: -89.6501, name: 'Springfield, IL', type: 'blue', desc: '<strong>Engine Services</strong> — Regional engine work.' },
+  { lat: 49.2827, lon: -123.1207, name: 'Vancouver, BC', type: 'blue', desc: '<strong>Engine Services</strong> — West Coast Canadian operations.' },
+  { lat: 46.5197, lon: -84.3461, name: 'Sault Ste. Marie, ON', type: 'blue', desc: '<strong>Engine Services</strong> — Helicopter and turboprop work.' },
+  { lat: 45.5017, lon: -73.5673, name: 'Saint-Hubert, Quebec', type: 'blue', desc: '<strong>Engine Services</strong> — Eastern Canadian helicopter operations.' },
+  { lat: 36.1699, lon: -115.1398, name: 'Las Vegas, NV', type: 'green', desc: '<strong>Business Aviation</strong> — Western US biz-jet support.' },
+  { lat: 33.7701, lon: -118.1937, name: 'Long Beach, CA', type: 'green', desc: '<strong>Business Aviation (West Coast)</strong> — Acquired via WesternJet (2023).' },
+
+  // International
+  { lat: 50.8975, lon: -1.0181, name: 'Fleetlands, UK', type: 'purple', desc: '<strong>APU + Engine Services Europe</strong> — Major UK overhaul facility for GTCP36 APU and other platforms.' },
+  { lat: 1.3521, lon: 103.8198, name: 'Singapore', type: 'blue', desc: '<strong>Asia-Pacific MRO Hub</strong> — Regional engine and component services for the APAC market.' },
+  { lat: -27.4698, lon: 153.0251, name: 'Brisbane, Australia', type: 'blue', desc: '<strong>Asia-Pacific Operations</strong> — Australian government and commercial MRO support.' },
+  { lat: 45.4642, lon: 9.1900, name: 'Italy', type: 'blue', desc: '<strong>European Operations</strong> — Acquired via Vector Aerospace (2017).' },
+  { lat: 48.8566, lon: 2.3522, name: 'France', type: 'blue', desc: '<strong>European Operations</strong> — French aerospace cluster operations.' },
+  { lat: 25.7617, lon: -80.1918, name: 'Miami, FL', type: 'blue', desc: '<strong>Latin America Gateway</strong> — Engine services for Central/South American operators.' },
+  { lat: 29.7604, lon: -95.3698, name: 'Houston, TX', type: 'blue', desc: '<strong>Engine Services Texas</strong> — Energy sector & helicopter support.' },
+];
+
+const colors = {
+  gold: '#fbbf24',
+  blue: '#00d4ff',
+  purple: '#a78bfa',
+  green: '#10b981',
+};
+
+facilities.forEach(f => {
+  const marker = L.circleMarker([f.lat, f.lon], {
+    radius: f.type === 'gold' ? 11 : 7,
+    fillColor: colors[f.type],
+    fillOpacity: 0.85,
+    color: '#0b1120',
+    weight: 2,
+  }).addTo(map);
+  marker.bindPopup(`<h4>${f.name}</h4><p>${f.desc}</p>`);
+});
+
+/* ============================================
+   11. TradingView widget
+   ============================================ */
+new TradingView.widget({
+  width: '100%',
+  height: '100%',
+  symbol: 'NYSE:SARO',
+  interval: 'D',
+  timezone: 'Etc/UTC',
+  theme: 'dark',
+  style: '1',
+  locale: 'en',
+  toolbar_bg: '#131a2c',
+  enable_publishing: false,
+  withdateranges: true,
+  hide_side_toolbar: false,
+  allow_symbol_change: false,
+  details: true,
+  hotlist: false,
+  calendar: false,
+  studies: ['MASimple@tv-basicstudies'],
+  container_id: 'tradingview-widget'
+});
+
+/* ============================================
+   12. Smooth scroll active-link highlight
+   ============================================ */
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+const navObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    const id = entry.target.id;
+    const link = document.querySelector(`.nav-links a[href="#${id}"]`);
+    if (link && entry.isIntersecting) {
+      navLinks.forEach(l => l.style.color = '');
+      navLinks.forEach(l => l.style.background = '');
+      link.style.color = 'var(--accent)';
+      link.style.background = 'rgba(0,212,255,0.08)';
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(s => navObserver.observe(s));
+</script>
+
+</body>
+</html>
